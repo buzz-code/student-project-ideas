@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>כרטסת רעיונות · רעיונות לפרויקטים בתוכנה</title>
+  <meta name="description" content="קטלוג של רעיונות לפרויקטים בפיתוח תוכנה לסטודנטים: כל רעיון עם הדגמה, גרסה ראשונה, הצעות להמשך וחיבורים לשירותים קיימים.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='2' fill='%23fff' stroke='%231d1b16' stroke-width='2'/%3E%3Cpath d='M3 12h26' stroke='%23b5360f' stroke-width='2'/%3E%3Cpath d='M8 17h16M8 21h10' stroke='%231d1b16' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">דילוג לתוכן</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/">
+        <span class="brand-name">כרטסת רעיונות</span>
+        <span class="brand-sub" id="brand-count">רעיונות לפרויקטים בתוכנה</span>
+      </a>
+      <form class="search" role="search" id="search-form">
+        <label class="visually-hidden" for="q">חיפוש רעיון</label>
+        <input type="search" id="q" name="q" autocomplete="off" enterkeyhint="search"
+               placeholder="חיפוש: מפה, מתכונים, בוט, React…">
+      </form>
+      <nav class="header-nav" aria-label="ניווט ראשי">
+        <a href="#/" data-nav="catalog">קטלוג</a>
+        <a href="#/map" data-nav="map">מפת הקטלוג</a>
+        <button type="button" class="btn btn-accent" id="surprise">רעיון אקראי</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div id="view-catalog" class="catalog">
+      <aside id="filters" class="filters" aria-label="סינון הרעיונות">
+        <div class="filters-head">
+          <h2>סינון</h2>
+          <button type="button" class="btn-link" id="clear-filters" hidden>ניקוי הכול</button>
+          <button type="button" class="btn filters-close" id="filters-close">סגירה</button>
+        </div>
+        <div id="facets"></div>
+        <button type="button" class="btn btn-accent filters-apply" id="filters-apply">הצגת הרעיונות</button>
+      </aside>
+
+      <section class="results" aria-label="רעיונות">
+        <div class="toolbar">
+          <p class="result-count" id="result-count" role="status">טוען את הרעיונות…</p>
+          <div class="toolbar-controls">
+            <button type="button" class="btn filters-open" id="filters-open" aria-controls="filters" aria-expanded="false">סינון</button>
+            <label class="sort">
+              <span>מיון</span>
+              <select id="sort">
+                <option value="mix">מעורבב</option>
+                <option value="title">לפי שם, א–ת</option>
+                <option value="short">הקצרים קודם</option>
+                <option value="long">הארוכים קודם</option>
+                <option value="easy">מהקל לקשה</option>
+                <option value="hard">מהקשה לקל</option>
+                <option value="team">צוות קטן קודם</option>
+              </select>
+            </label>
+            <div class="view-toggle" role="group" aria-label="תצוגה">
+              <button type="button" class="btn" data-view="cards" aria-pressed="true">כרטיסים</button>
+              <button type="button" class="btn" data-view="list" aria-pressed="false">רשימה</button>
+            </div>
+          </div>
+        </div>
+        <ul class="chips" id="chips" aria-label="סינונים פעילים"></ul>
+        <ul class="grid" id="grid"></ul>
+        <div id="grid-end" class="grid-end" aria-hidden="true"></div>
+        <div id="empty" class="empty" hidden>
+          <p>אין רעיון שמתאים לכל הסינונים יחד.</p>
+          <button type="button" class="btn btn-accent" id="empty-clear">ניקוי הסינונים</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="view-idea" class="idea-view" hidden></div>
+    <div id="view-map" class="map-view" hidden></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>כל רעיון כאן מתאים לסטודנט אחד או לצוות קטן, נמשך חודש לכל היותר ואינו דורש חומרה מיוחדת.</p>
+  </footer>
+
+  <noscript><p class="noscript">האתר צריך JavaScript כדי להציג את הקטלוג.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
