@@ -26,5 +26,6 @@ export function variants(word) {
 
 /** Two spellings of one tag get the same key. It must match tag_key() in scripts/ideas_lib.py. */
 export function tagKey(text) {
-  return normalize(text).replace(/["']/g, '').replace(/[\s\-\u05be\u2010-\u2015_]+/g, ' ').trim();
+  // The split comes first: normalize() removes the maqaf together with the niqqud.
+  return normalize(String(text).replace(/[\s\-\u05be\u2010-\u2015_]+/g, ' ')).replace(/["']/g, '').replace(/ +/g, ' ').trim();
 }

@@ -318,12 +318,14 @@ def check_idea(idea, taxonomy):
 # ---------------------------------------------------------------- tags
 
 TAGS_JSON = ROOT / "docs" / "tags.json"
-TAG_SPLIT_RE = re.compile(r"[\s\-־‐-―_]+")
+TAG_SPLIT_RE = re.compile("[\\s\\-\u05be\u2010-\u2015_]+")
 
 
 def tag_key(text):
     """The form in which two spellings of one tag are equal: "נדל״ן" and "נדלן", "Rust" and "rust"."""
-    return TAG_SPLIT_RE.sub(" ", normalize(text).replace('"', "").replace("'", "")).strip()
+    # The split comes first: normalize() removes the maqaf together with the niqqud.
+    text = normalize(TAG_SPLIT_RE.sub(" ", str(text)))
+    return " ".join(text.replace('"', "").replace("'", "").split())
 
 
 class TagMapper:
