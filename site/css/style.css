@@ -271,3 +271,6 @@ main:focus { outline: none; }
   * { scroll-behavior: auto !important; }
   .facet summary::after { transition: none; }
 }
+
+/* Beside a phone frame the control row is narrow, so the play button takes its own row. */
+.demo:has(.frame-phone) .demo-play { flex-basis: 100%; }
