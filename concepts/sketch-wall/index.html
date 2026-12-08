@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קיר המסכים · רעיונות לפרויקטים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Karantina:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./lib/demo.css">
+<link rel="stylesheet" href="./css/wall.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="./">קיר המסכים</a>
+  <label class="find">
+    <span class="sr">חיפוש רעיון</span>
+    <input id="q" type="search" placeholder="חיפוש: מפה, צ׳אט, בוט…" autocomplete="off">
+  </label>
+  <nav class="legend" id="legend" aria-label="קפיצה לאזור בקיר"></nav>
+</header>
+
+<main id="wall" class="wall" aria-label="קיר הרעיונות"></main>
+<p id="empty" class="empty" hidden>אין מסך שמתאים לחיפוש הזה.</p>
+
+<dialog id="idea" class="idea" aria-labelledby="idea-title">
+  <div class="idea-in">
+    <button class="close" type="button" data-close aria-label="סגירה">×</button>
+    <section class="idea-text">
+      <p class="idea-zone" id="idea-zone"></p>
+      <h2 id="idea-title"></h2>
+      <p class="idea-tag" id="idea-tag"></p>
+      <p class="idea-wow" id="idea-wow"></p>
+      <dl class="idea-stats" id="idea-stats"></dl>
+      <h3>הגרסה הראשונה</h3>
+      <ul class="idea-mvp" id="idea-mvp"></ul>
+      <p class="idea-tech" id="idea-tech"></p>
+      <div class="idea-nav">
+        <button type="button" class="nav-btn" data-step="-1">הרעיון הקודם</button>
+        <button type="button" class="nav-btn" data-step="1">הרעיון הבא</button>
+      </div>
+    </section>
+    <section class="idea-demo" id="idea-demo" aria-label="הדגמה"></section>
+  </div>
+</dialog>
+
+<script type="importmap">{"imports": {"lib/": "./lib/"}}</script>
+<script type="module" src="./js/wall.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חבילת פרויקטים · סדרה 01</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./lib/demo.css">
+<link rel="stylesheet" href="./css/cards.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">פרויקטים<b>·</b>סדרה 01</span>
+  <a class="top-link" href="#collection">האוסף <span id="have">0</span>/<span id="total">396</span></a>
+</header>
+
+<main>
+  <section class="table" id="table" aria-label="פתיחת חבילה">
+    <div class="pack-zone" id="pack-zone">
+      <div class="pitch">
+        <h1>חמישה קלפים. חמש אפליקציות שעוד אין לאף אחד.</h1>
+        <p>כל קלף הוא רעיון לפרויקט, עם הדגמה שרצה, רמה, זמן וגודל צוות. קורעים חבילה, שומרים את מה שתופס, ובונים.</p>
+        <p class="hint" id="pack-hint">לוחצים על החבילה כדי לקרוע אותה</p>
+      </div>
+      <div class="pack-spot">
+      <div class="fan" id="fan" aria-hidden="true"></div>
+      <button class="pack" id="pack" type="button" aria-describedby="pack-hint">
+        <span class="pack-strip"><span class="perf"></span><span class="tear-label">קורעים כאן</span></span>
+        <span class="pack-body">
+          <span class="pack-k">סדרה 01 · רעיונות לפרויקט תוכנה</span>
+          <span class="pack-n" id="pack-n">396</span>
+          <span class="pack-h">חבילת פרויקטים</span>
+          <span class="pack-odds">בכל חבילה: לפחות קלף <b>נדיר</b> אחד</span>
+        </span>
+      </button>
+      </div>
+    </div>
+
+    <div class="hand" id="hand" hidden>
+      <div class="hand-cards" id="hand-cards"></div>
+      <div class="hand-bar">
+        <button type="button" class="btn" id="flip-all">לחשוף את כל הקלפים</button>
+        <button type="button" class="btn btn-ink" id="again">לפתוח חבילה נוספת</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="collection" id="collection" aria-labelledby="col-h">
+    <div class="col-head">
+      <h2 id="col-h">האוסף</h2>
+      <p class="col-sub"><span id="col-count">396</span> קלפים. הקלפים שפתחת מסומנים.</p>
+      <div class="col-tools">
+        <div class="rar-filter" id="rar-filter" role="group" aria-label="סינון לפי נדירות"></div>
+        <label class="mine"><input type="checkbox" id="mine"> רק הקלפים שלי</label>
+        <label class="find"><span class="sr">חיפוש</span><input type="search" id="q" placeholder="חיפוש קלף" autocomplete="off"></label>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>אין קלפים שמתאימים לסינון.</p>
+  </section>
+</main>
+
+<dialog class="detail" id="detail" aria-labelledby="d-title">
+  <button type="button" class="close" data-close aria-label="סגירה">×</button>
+  <div class="detail-in">
+    <div class="detail-card" id="detail-card"></div>
+    <div class="detail-text">
+      <h2 id="d-title"></h2>
+      <p class="d-tag" id="d-tag"></p>
+      <h3>הבעיה</h3><p id="d-problem"></p>
+      <h3>מה התוכנה עושה</h3><p id="d-solution"></p>
+      <h3>הגרסה הראשונה</h3><ul id="d-mvp"></ul>
+      <h3>להמשך</h3><ul id="d-ext"></ul>
+    </div>
+  </div>
+</dialog>
+
+<script type="importmap">{"imports": {"lib/": "./lib/"}}</script>
+<script type="module" src="./js/cards.js"></script>
+</body>
+</html>
