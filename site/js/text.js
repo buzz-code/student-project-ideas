@@ -23,3 +23,8 @@ export function variants(word) {
   }
   return out;
 }
+
+/** Two spellings of one tag get the same key. It must match tag_key() in scripts/ideas_lib.py. */
+export function tagKey(text) {
+  return normalize(text).replace(/["']/g, '').replace(/[\s\-\u05be\u2010-\u2015_]+/g, ' ').trim();
+}

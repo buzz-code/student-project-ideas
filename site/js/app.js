@@ -1,5 +1,5 @@
 import { h, mountDemo, renderThumb } from './demo.js';
-import { normalize, tokens, variants } from './text.js';
+import { normalize, tagKey, tokens, variants } from './text.js';
 import { AREAS, DOMAINS, FRAMES, LEVELS, PLATFORMS, SIZES, TEAMS, label } from './labels.js';
 
 const PAGE = 48;                               // cards added per step while scrolling
@@ -17,10 +17,13 @@ const els = {
   brandCount: $('brand-count'),
 };
 
-// tech and interests are free text, so their facet key ignores letter case.
+// tech is free text, so its facet key ignores letter case.
 const loose = (v) => String(v).trim().toLowerCase();
 
+// Tags come first and are drawn as a cloud. Several tags narrow the list (AND)
+// unless the reader switches state.tagMode to 'any'.
 const FACETS = [
+  { key: 'tag', title: 'תגיות', get: (i) => i.tags || [], cloud: true, limit: 28, open: true },
   { key: 'domain', title: 'תחום', get: (i) => [i.domain], labels: DOMAINS, limit: 8 },
   { key: 'area', title: 'תחום בהנדסת תוכנה', get: (i) => i.se_areas, labels: AREAS, limit: 8 },
   { key: 'platform', title: 'פלטפורמה', get: (i) => [i.platform], labels: PLATFORMS, limit: 11 },
@@ -28,12 +31,13 @@ const FACETS = [
   { key: 'level', title: 'רמה', get: (i) => [i.level], labels: LEVELS, order: ['beginner', 'intermediate', 'advanced'], open: true },
   { key: 'team', title: 'גודל הצוות', get: (i) => [String(i.team)], labels: TEAMS, order: ['1', '2', '3', '4'] },
   { key: 'tech', title: 'טכנולוגיות', get: (i) => i.tech.map(loose), free: true, limit: 10 },
-  { key: 'interest', title: 'תחומי עניין', get: (i) => i.interests.map(loose), free: true, limit: 10 },
 ];
 const FACET = Object.fromEntries(FACETS.map((f) => [f.key, f]));
 
-const state = { q: '', sort: 'mix', view: 'cards', sel: Object.fromEntries(FACETS.map((f) => [f.key, new Set()])) };
+const state = { q: '', sort: 'mix', view: 'cards', tagMode: 'all', sel: Object.fromEntries(FACETS.map((f) => [f.key, new Set()])) };
 let ideas = [];                                // index records
+let tagAlias = {};                             // key form of a synonym -> its tag (from docs/tags.json)
+let tagByKey = new Map();                      // key form of a tag -> the tag
 let byId = new Map();
 let fullById = null;                           // promise of Map id -> full idea
 let statsPromise = null;
@@ -72,7 +76,7 @@ function prepare(list) {
     const totals = new Map();
     const names = new Map();
     for (const i of list) {
-      const raw = f.key === 'tech' ? i.tech : f.key === 'interest' ? i.interests : null;
+      const raw = f.key === 'tech' ? i.tech : null;
       i.f[f.key].forEach((v, n) => {
         totals.set(v, (totals.get(v) || 0) + 1);
         if (raw && !names.has(v)) names.set(v, String(raw[n]).trim());
@@ -80,7 +84,7 @@ function prepare(list) {
     }
     const values = f.order ? f.order.filter((v) => totals.has(v))
       : [...totals.keys()].sort((a, b) => totals.get(b) - totals.get(a) || collator.compare(a, b));
-    f.options = values.map((v) => ({ value: v, label: f.free ? names.get(v) : label(f.labels, v), total: totals.get(v) }));
+    f.options = values.map((v) => ({ value: v, label: f.free ? names.get(v) : f.cloud ? v : label(f.labels, v), total: totals.get(v) }));
     f.byValue = new Map(f.options.map((o) => [o.value, o]));
   }
 }
@@ -93,6 +97,7 @@ function stateToHash(st = state) {
   for (const f of FACETS) {
     if (st.sel[f.key].size) parts.push(`${f.key}=${[...st.sel[f.key]].map(encodeURIComponent).join(',')}`);
   }
+  if (st.tagMode === 'any' && st.sel.tag.size > 1) parts.push('tagmode=any');
   if (st.sort !== 'mix') parts.push(`sort=${st.sort}`);
   if (st.view !== 'cards') parts.push(`view=${st.view}`);
   return parts.length ? `#/?${parts.join('&')}` : '#/';
@@ -113,14 +118,28 @@ function parseHash(hash) {
     const at = pair.indexOf('=');
     if (at > 0) params[pair.slice(0, at)] = pair.slice(at + 1);
   }
+  const sel = Object.fromEntries(FACETS.map((f) => [f.key,
+    new Set((params[f.key] || '').split(',').filter(Boolean).map(safe))]));
+  // A typed or old spelling still opens its tag: "interest=" links from before
+  // the tag vocabulary, and any synonym that docs/tags.json lists.
+  const names = [...sel.tag, ...(params.interest || '').split(',').filter(Boolean).map(safe)];
+  sel.tag = new Set(names.map((v) => (tagByKey.has(tagKey(v)) ? tagByKey.get(tagKey(v)) : tagAlias[tagKey(v)] || v)));
   return {
     name: 'catalog',
+    tagMode: params.tagmode === 'any' ? 'any' : 'all',
     q: safe(params.q || '').slice(0, 200),
     sort: [...els.sort.options].some((o) => o.value === params.sort) ? params.sort : 'mix',
     view: params.view === 'list' ? 'list' : 'cards',
-    sel: Object.fromEntries(FACETS.map((f) => [f.key,
-      new Set((params[f.key] || '').split(',').filter(Boolean).map(safe))])),
+    sel,
   };
+}
+
+/** An old or hand-typed link (a synonym, "interest=") is rewritten to the form the site writes. */
+function canonicalUrl() {
+  if (decodeURIComponent(location.hash).includes('interest=') || /[?&]tag=/.test(location.hash)) {
+    const hash = stateToHash();
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+  }
 }
 
 function pushState() {
@@ -159,9 +178,15 @@ function compute() {
     let fails = 0;
     for (const f of active) {
       const sel = state.sel[f.key];
-      if (!i.f[f.key].some((v) => sel.has(v))) { failed = f; if (++fails > 1) break; }
+      const ok = f.cloud && state.tagMode === 'all'
+        ? [...sel].every((v) => i.f[f.key].includes(v))
+        : i.f[f.key].some((v) => sel.has(v));
+      if (!ok) { failed = f; if (++fails > 1) break; }
     }
     if (fails > 1) continue;
+    // With "all tags" one more tag can only narrow the list, so an idea that
+    // fails the tag filter adds nothing to the tag numbers.
+    if (fails && failed.cloud && state.tagMode === 'all') continue;
     for (const f of fails ? [failed] : FACETS) {
       const m = counts[f.key];
       for (const v of new Set(i.f[f.key])) m.set(v, (m.get(v) || 0) + 1);
@@ -188,6 +213,15 @@ function buildFacets() {
     const badge = h('span', { class: 'facet-badge', hidden: true });
     const list = h('ul', { class: 'facet-options' });
     f.rows = f.options.map((o, n) => {
+      if (f.cloud) {
+        const count = h('span', { class: 'tag-n', text: nf.format(o.total) });
+        const input = h('button', { type: 'button', class: 'tag-chip', 'aria-pressed': 'false' },
+          h('span', { text: o.label }), count);
+        const row = h('li', {}, input);
+        input.addEventListener('click', () => toggleTag(o.value));
+        list.append(row);
+        return { o, n, row, input, count };
+      }
       const input = h('input', { type: 'checkbox', value: o.value });
       const count = h('span', { class: 'opt-count', text: nf.format(o.total) });
       const row = h('li', {}, h('label', { class: 'opt' }, input, h('span', { class: 'opt-label', text: o.label }), count));
@@ -201,15 +235,26 @@ function buildFacets() {
     const more = h('button', { type: 'button', class: 'btn-link facet-more', 'aria-expanded': 'false' });
     more.addEventListener('click', () => { f.expanded = !f.expanded; showRows(f); });
     let find = null;
-    if (f.free && f.options.length > f.limit) {
+    if ((f.free || f.cloud) && f.options.length > f.limit) {
       find = h('input', { type: 'search', class: 'facet-find', placeholder: `חיפוש ב${f.title}`, 'aria-label': `חיפוש ב${f.title}` });
       find.addEventListener('input', () => { f.find = normalize(find.value.trim()); showRows(f); });
     }
     f.more = more;
     f.badge = badge;
     f.find = '';
+    let mode = null;
+    if (f.cloud) {
+      list.className = 'facet-options tag-cloud';
+      // Shown only when two tags or more are selected; see syncFacets.
+      f.modeButtons = ['all', 'any'].map((m) => {
+        const b = h('button', { type: 'button', class: 'btn', 'data-mode': m, text: m === 'all' ? 'כל התגיות יחד' : 'אחת מהן לפחות' });
+        b.addEventListener('click', () => { state.tagMode = m; update(); });
+        return b;
+      });
+      f.mode = mode = h('div', { class: 'tag-mode', role: 'group', 'aria-label': 'איך לצרף את התגיות', hidden: true }, f.modeButtons);
+    }
     return h('details', { class: 'facet', open: f.open || !f.limit || undefined, 'data-facet': f.key },
-      h('summary', {}, h('span', { class: 'facet-title', text: f.title }), badge), find, list, more);
+      h('summary', {}, h('span', { class: 'facet-title', text: f.title }), badge), find, mode, list, more);
   }));
   // On a wide screen every facet starts open; on a phone only the short ones do.
   if (window.matchMedia('(min-width: 900px)').matches) {
@@ -224,6 +269,8 @@ function showRows(f) {
     let show;
     if (f.find) show = normalize(r.o.label).includes(f.find);
     else show = f.expanded || !f.limit || r.n < f.limit || sel.has(r.o.value);
+    // In the cloud a tag that would empty the list is noise, unless the reader asked for the full list.
+    if (f.cloud && !f.find && !f.expanded && r.zero && !sel.has(r.o.value)) show = false;
     if (!show && !f.find) hiddenRows++;
     r.row.hidden = !show;
   }
@@ -238,9 +285,16 @@ function syncFacets(counts) {
     const sel = state.sel[f.key];
     for (const r of f.rows) {
       const n = counts[f.key].get(r.o.value) || 0;
-      r.input.checked = sel.has(r.o.value);
+      const on = sel.has(r.o.value);
+      if (f.cloud) r.input.setAttribute('aria-pressed', String(on)); else r.input.checked = on;
       r.count.textContent = nf.format(n);
-      r.row.classList.toggle('is-zero', n === 0 && !r.input.checked);
+      r.zero = n === 0;
+      r.row.classList.toggle('is-zero', n === 0 && !on);
+      if (f.cloud) r.input.disabled = n === 0 && !on;
+    }
+    if (f.cloud) {
+      f.mode.hidden = sel.size < 2;
+      for (const b of f.modeButtons) b.setAttribute('aria-pressed', String(b.dataset.mode === state.tagMode));
     }
     f.badge.hidden = !sel.size;
     f.badge.textContent = sel.size ? nf.format(sel.size) : '';
@@ -262,6 +316,14 @@ function renderChips() {
       const o = f.byValue.get(v);
       chip(o ? o.label : v, () => { state.sel[f.key].delete(v); update(); });
     }
+    if (f.cloud && state.sel[f.key].size > 1) {
+      // The same switch as in the sidebar, here because on a phone the sidebar is closed.
+      const any = state.tagMode === 'any';
+      const b = h('button', { type: 'button', class: 'btn-link tag-mode-link',
+        text: any ? 'מוצגים רעיונות עם אחת מהתגיות. להציג רק עם כולן' : 'מוצגים רעיונות עם כל התגיות. להציג גם עם אחת מהן' });
+      b.addEventListener('click', () => { state.tagMode = any ? 'all' : 'any'; update(); });
+      chips.push(h('li', {}, b));
+    }
   }
   if (chips.length > 1) {
     const all = h('button', { type: 'button', class: 'btn-link', text: 'ניקוי הכול' });
@@ -278,7 +340,15 @@ function renderChips() {
 function clearAll() {
   state.q = '';
   els.q.value = '';
+  state.tagMode = 'all';
   for (const f of FACETS) state.sel[f.key].clear();
+  update();
+}
+
+function toggleTag(tag) {
+  const sel = state.sel.tag;
+  if (sel.has(tag)) sel.delete(tag); else sel.add(tag);
+  if (sel.size < 2) state.tagMode = 'all';
   update();
 }
 
@@ -296,6 +366,14 @@ const thumbObserver = new IntersectionObserver((entries) => {
 function card(i) {
   const thumb = h('div', { class: 'card-thumb', 'data-id': i.id });
   thumbObserver.observe(thumb);
+  // The tags sit outside the link, because a button inside a link is not valid HTML.
+  const tags = h('ul', { class: 'card-tags', 'aria-label': 'תגיות' }, (i.tags || []).slice(0, 3).map((t) => {
+    const on = state.sel.tag.has(t);
+    const b = h('button', { type: 'button', class: 'tag-chip', 'aria-pressed': String(on), text: t,
+      title: on ? `הסרת הסינון לפי ${t}` : `סינון לפי ${t}` });
+    b.addEventListener('click', () => { toggleTag(t); window.scrollTo(0, 0); });
+    return h('li', {}, b);
+  }));
   return h('li', { class: 'card' },
     h('a', { href: `#/idea/${encodeURIComponent(i.id)}`, class: 'card-link' },
       thumb,
@@ -305,7 +383,8 @@ function card(i) {
           h('span', { class: `stamp stamp-${i.size}`, text: label(SIZES, i.size) })),
         h('h3', { class: 'card-title', text: i.title }),
         h('p', { class: 'card-tagline', text: i.tagline }),
-        h('p', { class: 'card-foot', text: [label(PLATFORMS, i.platform), label(LEVELS, i.level), label(TEAMS, i.team)].join(' · ') }))));
+        h('p', { class: 'card-foot', text: [label(PLATFORMS, i.platform), label(LEVELS, i.level), label(TEAMS, i.team)].join(' · ') }))),
+    tags);
 }
 
 function renderMore() {
@@ -351,12 +430,12 @@ function section(title, ...body) {
 
 function related(idea) {
   const tech = new Set(idea.tech.map(loose));
-  const tags = new Set(idea.interests.map(loose));
+  const tags = new Set(idea.tags || []);
   return ideas.filter((o) => o.id !== idea.id).map((o) => {
     let score = (o.domain === idea.domain ? 3 : 0) + (o.platform === idea.platform ? 1 : 0);
     score += o.se_areas.filter((a) => idea.se_areas.includes(a)).length * 2;
     score += o.f.tech.filter((t) => tech.has(t)).length;
-    score += o.f.interest.filter((t) => tags.has(t)).length * 2;
+    score += o.f.tag.filter((t) => tags.has(t)).length * 2;
     return { o, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.o.mix - b.o.mix).slice(0, 4).map((x) => x.o);
 }
@@ -397,6 +476,8 @@ async function showIdea(id) {
   const demoRoot = h('div', {});
   const similar = related(idea);
   const frameName = label(FRAMES, idea.demo && idea.demo.frame);
+  const ideaTags = idea.tags || idea.interests;
+  const renamed = idea.interests.filter((t) => !ideaTags.includes(t.trim()));
 
   els.idea.replaceChildren(
     h('div', { class: 'idea-nav' }, back, pager),
@@ -419,8 +500,9 @@ async function showIdea(id) {
             : h('p', { class: 'muted', text: 'הרעיון עומד בפני עצמו ואינו תלוי בשירות חיצוני.' })),
           section('טכנולוגיות', h('ul', { class: 'tag-row' },
             idea.tech.map((t) => h('li', {}, chipLink(t, 'tech', loose(t)))))),
-          section('תחומי עניין', h('ul', { class: 'tag-row' },
-            idea.interests.map((t) => h('li', {}, chipLink(t, 'interest', loose(t))))))),
+          section('תגיות', h('ul', { class: 'tag-row' },
+            ideaTags.map((t) => h('li', {}, chipLink(t, 'tag', t)))),
+            renamed.length ? h('p', { class: 'muted tag-note', text: `תחומי העניין כפי שנכתבו ברעיון: ${idea.interests.join(', ')}` }) : null)),
         h('aside', { class: 'idea-demo', 'aria-label': 'הדגמה' },
           h('h2', { text: `הדגמה · ${frameName}` }),
           demoRoot,
@@ -495,6 +577,10 @@ async function showMap() {
       h('h2', { text: 'תחום מול תחום בהנדסת תוכנה' }),
       h('div', { class: 'matrix-scroll', tabindex: '0', role: 'region', 'aria-label': 'טבלת תחום מול תחום בהנדסת תוכנה' }, table)),
     h('section', { class: 'dist-tags' },
+      h('h2', { text: 'התגיות הנפוצות' }),
+      h('ul', { class: 'tag-row' }, (stats.tags || []).slice(0, 60).map(([t, n]) => h('li', {},
+        h('a', { class: 'tag-link', href: filterHash('tag', t) }, h('span', { text: t }), h('span', { class: 'tag-n', text: ` ${nf.format(n)}` })))))),
+    h('section', { class: 'dist-tags' },
       h('h2', { text: 'הטכנולוגיות הנפוצות' }),
       h('ul', { class: 'tag-row' }, stats.top_tech.slice(0, 40).map(([t, n]) => h('li', {},
         h('a', { class: 'tag-link', href: filterHash('tech', loose(t)) }, h('span', { dir: 'auto', text: t }), h('span', { class: 'tag-n', text: ` ${nf.format(n)}` })))))));
@@ -521,10 +607,11 @@ async function route() {
   if (r.name === 'catalog') {
     const changed = location.hash !== lastRoute && stateToHash() !== stateToHash(r);
     if (changed) {
-      state.q = r.q; state.sort = r.sort; state.view = r.view;
+      state.q = r.q; state.sort = r.sort; state.view = r.view; state.tagMode = r.tagMode;
       for (const f of FACETS) state.sel[f.key] = new Set([...r.sel[f.key]].filter((v) => f.byValue.has(v)));
       els.q.value = state.q;
       update({ keepUrl: true });
+      canonicalUrl();
     }
     lastRoute = location.hash;
     if (demoPlayer) { demoPlayer.destroy(); demoPlayer = null; }
@@ -606,6 +693,7 @@ async function start() {
   try {
     const index = await getJSON('data/index.json');
     ideas = index.ideas;
+    tagAlias = index.tag_alias || {};
   } catch (err) {
     els.count.textContent = 'לא ניתן לטעון את הרעיונות.';
     els.grid.replaceChildren(h('li', { class: 'empty' },
@@ -615,6 +703,7 @@ async function start() {
   }
   byId = new Map(ideas.map((i) => [i.id, i]));
   prepare(ideas);
+  tagByKey = new Map(FACET.tag.options.map((o) => [tagKey(o.value), o.value]));
   // The full records are large, so they load after the catalog is on screen.
   fullById = getJSON('data/ideas.json').then((d) => new Map(d.ideas.map((i) => [i.id, i])));
   fullById.catch((err) => console.error(err));
@@ -625,11 +714,12 @@ async function start() {
 
   const r = parseHash(location.hash);
   if (r.name === 'catalog') {
-    state.q = r.q; state.sort = r.sort; state.view = r.view;
+    state.q = r.q; state.sort = r.sort; state.view = r.view; state.tagMode = r.tagMode;
     for (const f of FACETS) state.sel[f.key] = new Set([...r.sel[f.key]].filter((v) => f.byValue.has(v)));
     els.q.value = state.q;
   }
   update({ keepUrl: true });
+  if (r.name === 'catalog') canonicalUrl();
   lastRoute = r.name === 'catalog' ? location.hash : null;
   await route();
 }
