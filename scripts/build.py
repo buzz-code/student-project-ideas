@@ -5,17 +5,26 @@ Writes site/data/ideas.json (every valid idea in full), site/data/index.json
 (the compact records that the catalog grid and the search use) and
 site/data/stats.json (distributions and the domain x se_area matrix).
 Ideas that break the contract are left out, so one bad line never breaks the site.
+
+Each idea gets a `tags` list: its free `interests` mapped through docs/tags.json,
+plus the tags that the file derives from the domain, the se_areas and the tech.
+
+When the numpy and onnxruntime packages are installed, the build also writes
+site/data/embeddings.bin: one vector per idea for the semantic search. Without
+them the build still succeeds and the site searches by words only.
 """
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime, timezone
 
-from ideas_lib import ROOT, LEVELS, SIZES, check_idea, load_taxonomy, normalize, read_ideas
+from ideas_lib import ROOT, LEVELS, SIZES, TagMapper, check_idea, load_taxonomy, normalize, read_ideas
 
 OUT = ROOT / "site" / "data"
 SEARCH_FIELDS = ("title", "tagline", "problem", "solution", "wow", "value")
-SEARCH_LISTS = ("tech", "interests", "mvp", "extensions", "integrations")
+SEARCH_LISTS = ("tech", "interests", "tags", "mvp", "extensions", "integrations")
+LABELS_JS = ROOT / "site" / "js" / "labels.js"
 
 
 def search_blob(idea):
@@ -36,6 +45,7 @@ def index_record(idea):
         "platform": idea["platform"],
         "tech": idea["tech"],
         "interests": idea["interests"],
+        "tags": idea["tags"],
         "size": idea["size"],
         "level": idea["level"],
         "team": idea["team"],
@@ -51,8 +61,37 @@ def write_json(name, data):
     return path.stat().st_size
 
 
+def domain_labels():
+    """Read the Hebrew domain names from site/js/labels.js, the one place that holds them."""
+    text = LABELS_JS.read_text(encoding="utf-8")
+    block = text.split("export const DOMAINS = {", 1)[1].split("};", 1)[0]
+    return dict(re.findall(r"'([^']+)':\s*'([^']+)'", block))
+
+
+def write_embeddings(ideas):
+    """Write one int8 vector per idea, in the order of index.json. Return the index.json entry."""
+    target = OUT / "embeddings.bin"
+    try:
+        import numpy as np
+        from semantic_lib import DIM, MODEL_ONNX, Embedder, passage_text
+        embedder = Embedder()
+    except Exception as exc:  # a missing package or model must not stop the build
+        target.unlink(missing_ok=True)
+        print(f"  semantic search: skipped ({type(exc).__name__}: {exc}). "
+              "Install numpy and onnxruntime to build it.")
+        return None
+    labels = domain_labels()
+    texts = [passage_text(i, i["tags"], labels.get(i["domain"], "")) for i in ideas]
+    vectors = embedder.embed(texts)
+    target.write_bytes(np.clip(np.rint(vectors * 127), -127, 127).astype(np.int8).tobytes())
+    print(f"  site/data/embeddings.bin: {target.stat().st_size / 1024:.0f} KB ({len(ideas)} x {DIM})")
+    return {"file": "embeddings.bin", "dim": DIM, "count": len(ideas), "scale": 127,
+            "model": MODEL_ONNX.name}
+
+
 def main():
     taxonomy = load_taxonomy()
+    mapper = TagMapper()
     ideas, seen, skipped = [], set(), 0
     for path, line, idea, parse_error in read_ideas():
         if parse_error:
@@ -63,11 +102,14 @@ def main():
             skipped += 1
             continue
         seen.add(idea["id"])
+        # A copy, so the derived field never reaches a file in ideas/.
+        idea = dict(idea)
+        idea["tags"] = mapper.tags_for(idea)[0]
         ideas.append(idea)
 
     ideas.sort(key=lambda i: i["id"])
     by = {name: Counter() for name in
-          ("domain", "se_area", "platform", "size", "level", "team", "tech", "interest", "frame")}
+          ("domain", "se_area", "platform", "size", "level", "team", "tech", "interest", "tag", "frame")}
     matrix = Counter()
     for idea in ideas:
         by["domain"][idea["domain"]] += 1
@@ -83,6 +125,8 @@ def main():
             by["tech"][tech] += 1
         for tag in set(idea["interests"]):
             by["interest"][tag] += 1
+        for tag in idea["tags"]:
+            by["tag"][tag] += 1
 
     def full(counter, keys):
         return {k: counter.get(k, 0) for k in keys}
@@ -101,18 +145,29 @@ def main():
         "by_frame": dict(by["frame"]),
         "top_tech": by["tech"].most_common(60),
         "top_interests": by["interest"].most_common(60),
+        "tags": by["tag"].most_common(),
+        "unmapped_interests": len(mapper.unmapped),
         "matrix": [[matrix.get((d, a), 0) for a in taxonomy["se_areas"]] for d in taxonomy["domains"]],
     }
 
     OUT.mkdir(parents=True, exist_ok=True)
     sizes = {
         "ideas.json": write_json("ideas.json", {"count": len(ideas), "ideas": ideas}),
-        "index.json": write_json("index.json", {"count": len(ideas), "ideas": [index_record(i) for i in ideas]}),
         "stats.json": write_json("stats.json", stats),
     }
     print(f"built {len(ideas)} ideas ({skipped} lines skipped; run scripts/validate.py for details)")
+    semantic = None if "--no-semantic" in sys.argv else write_embeddings(ideas)
+    sizes["index.json"] = write_json("index.json", {
+        "count": len(ideas),
+        "ideas": [index_record(i) for i in ideas],
+        # Old links and typed spellings: the key form of a synonym -> its tag.
+        "tag_alias": mapper.aliases(),
+        "semantic": semantic,
+    })
     for name, size in sizes.items():
         print(f"  site/data/{name}: {size / 1024:.0f} KB")
+    print(f"  tags: {len(by['tag'])} ({len(mapper.unmapped)} interests are not in docs/tags.json; "
+          "see scripts/tags_report.py)")
     return 0
 
 

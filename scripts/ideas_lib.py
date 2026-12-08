@@ -313,3 +313,90 @@ def check_idea(idea, taxonomy):
         if normalize(word) in prose:
             warn(f"content policy: text contains '{word}', review it")
     return errors, warnings
+
+
+# ---------------------------------------------------------------- tags
+
+TAGS_JSON = ROOT / "docs" / "tags.json"
+TAG_SPLIT_RE = re.compile(r"[\s\-־‐-―_]+")
+
+
+def tag_key(text):
+    """The form in which two spellings of one tag are equal: "נדל״ן" and "נדלן", "Rust" and "rust"."""
+    return TAG_SPLIT_RE.sub(" ", normalize(text).replace('"', "").replace("'", "")).strip()
+
+
+class TagMapper:
+    """Turns the free `interests` of an idea into the tag vocabulary of docs/tags.json.
+
+    An interest that the file does not list stays a tag under its own name, so a
+    new batch never loses a tag. `unmapped` collects these names for tags_report.py.
+    """
+
+    def __init__(self, path=TAGS_JSON):
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        self.canonical = {}                    # key -> tag name
+        self.problems = []
+        for tag, others in data.get("synonyms", {}).items():
+            for name in [tag, *others]:
+                key = tag_key(name)
+                if self.canonical.get(key, tag) != tag:
+                    self.problems.append(f"'{name}' is listed under '{self.canonical[key]}' and under '{tag}'")
+                self.canonical.setdefault(key, tag)
+        derived = data.get("derived", {})
+        self.by_domain = derived.get("domain", {})
+        self.by_area = derived.get("se_areas", {})
+        # A tag that only a derived rule names is part of the vocabulary too.
+        for table in derived.values():
+            for tags in table.values():
+                for tag in tags:
+                    self.canonical.setdefault(tag_key(tag), tag)
+        self.tech_exact, self.tech_prefix = {}, []
+        for name, tags in derived.get("tech", {}).items():
+            key = name.strip().lower()
+            if key.endswith("*"):
+                self.tech_prefix.append((key[:-1], tags))
+            else:
+                self.tech_exact[key] = tags
+        self.first_name = {}                   # key of an unmapped interest -> the first spelling seen
+        self.unmapped = {}                     # the same key -> number of ideas
+
+    def resolve(self, name):
+        """Return (tag, True when docs/tags.json knows the name)."""
+        key = tag_key(name)
+        if key in self.canonical:
+            return self.canonical[key], True
+        return self.first_name.setdefault(key, " ".join(str(name).split())), False
+
+    def tags_for(self, idea, count=True):
+        """Return the tags of one idea: its own interests first, then the derived tags."""
+        out = []
+
+        def add(tag):
+            if tag and tag not in out:
+                out.append(tag)
+
+        for name in idea.get("interests", []):
+            tag, known = self.resolve(name)
+            if not known and count:
+                self.unmapped[tag_key(name)] = self.unmapped.get(tag_key(name), 0) + 1
+            add(tag)
+        own = len(out)
+        for tag in self.by_domain.get(idea.get("domain"), []):
+            add(self.resolve(tag)[0])
+        for area in idea.get("se_areas", []):
+            for tag in self.by_area.get(area, []):
+                add(self.resolve(tag)[0])
+        for tech in idea.get("tech", []):
+            key = str(tech).strip().lower()
+            found = self.tech_exact.get(key, [])
+            for prefix, tags in self.tech_prefix:
+                if key.startswith(prefix):
+                    found = found + tags
+            for tag in found:
+                add(self.resolve(tag)[0])
+        return out, own
+
+    def aliases(self):
+        """key -> tag for every spelling that differs from its tag; the site uses it for old links."""
+        return {key: tag for key, tag in self.canonical.items() if key != tag}
