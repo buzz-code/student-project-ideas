@@ -14,7 +14,7 @@ const els = {
   q: $('q'), form: $('search-form'), sort: $('sort'), grid: $('grid'), gridEnd: $('grid-end'),
   count: $('result-count'), chips: $('chips'), facets: $('facets'), empty: $('empty'),
   filters: $('filters'), filtersOpen: $('filters-open'), clear: $('clear-filters'),
-  brandCount: $('brand-count'),
+  brandCount: $('brand-count'), semStatus: $('search-status'),
 };
 
 // tech is free text, so its facet key ignores letter case.
@@ -36,6 +36,14 @@ const FACET = Object.fromEntries(FACETS.map((f) => [f.key, f]));
 
 const state = { q: '', sort: 'mix', view: 'cards', tagMode: 'all', sel: Object.fromEntries(FACETS.map((f) => [f.key, new Set()])) };
 let ideas = [];                                // index records
+// Semantic search (docs/SPEC.md, section 9). `scores` holds, per query text, the
+// similarity of every idea; compute() blends it with the word matches.
+const sem = { info: null, state: 'off', percent: 0, api: null, scores: new Map(), found: 0 };
+// An idea without the query words joins the results when it is this close in
+// meaning: high for this query (z-score) and high in absolute terms (cosine).
+const SEM_MIN_Z = 2.5;
+const SEM_MIN_COS = 0.35;
+const SEM_MAX = 24;
 let tagAlias = {};                             // key form of a synonym -> its tag (from docs/tags.json)
 let tagByKey = new Map();                      // key form of a tag -> the tag
 let byId = new Map();
@@ -72,6 +80,7 @@ function prepare(list) {
       ...i.se_areas.map((a) => label(AREAS, a)), i.domain, i.platform, ...i.se_areas].join(' '))}`;
     i.mix = mixKey(i.id);
   }
+  list.forEach((i, n) => { i.n = n; });
   for (const f of FACETS) {
     const totals = new Map();
     const names = new Map();
@@ -155,8 +164,10 @@ function compute() {
   const active = FACETS.filter((f) => state.sel[f.key].size);
   const counts = Object.fromEntries(FACETS.map((f) => [f.key, new Map()]));
   const out = [];
+  const close = words.length ? semanticMatches(state.q) : null;
   for (const i of ideas) {
     let score = 1;
+    i.sem = false;
     if (words.length) {
       score = 0;
       let all = true;
@@ -170,7 +181,16 @@ function compute() {
         if (!best) { all = false; break; }
         score += best;
       }
-      if (!all) continue;
+      // Blend: the word score (0.5 for any match, up to 1 for a title match) plus
+      // the closeness in meaning (0-1). So an idea without the words passes an
+      // idea with the words only when it is much closer in meaning. Without the
+      // model only the word score is left, and the order is the same as before.
+      score = all ? 0.5 + 0.5 * (score / (6 * words.length)) : 0;
+      if (close) {
+        if (!all && !close.pass.has(i.n)) continue;
+        score += Math.max(0, Math.min(1, (close.scores[i.n] - 0.15) / 0.45));
+        i.sem = !all;
+      } else if (!all) continue;
     }
     // An idea that fails only facet F still counts for the options of F, so the
     // numbers beside each option say what the list becomes when that option is added.
@@ -193,6 +213,7 @@ function compute() {
     }
     if (!fails) { i.score = score; out.push(i); }
   }
+  sem.found = out.reduce((n, i) => n + (i.sem ? 1 : 0), 0);
   const by = {
     mix: (a, b) => (words.length ? b.score - a.score : 0) || a.mix - b.mix,
     title: (a, b) => collator.compare(a.title, b.title),
@@ -204,6 +225,90 @@ function compute() {
   };
   out.sort(by[state.sort] || by.mix);
   return { out, counts };
+}
+
+/* ------------------------------------------------------------------ semantic search */
+
+/** The ideas that are close in meaning to the query, or null while the model has no answer yet. */
+function semanticMatches(q) {
+  const scores = sem.scores.get(q);
+  if (!scores) return null;
+  if (!scores.pass) {
+    // A Latin string that the tokenizer breaks into single letters ("xqzv") is
+    // not a word, and its nearest ideas are noise. Hebrew words split into more
+    // pieces by nature, so the check is for Latin text only.
+    const letters = q.replace(/\s+/g, '').length;
+    const noise = /^[\x20-\x7e]+$/.test(q) && letters >= 4 && (scores.ids.length - 2) / letters > 0.7;
+    let sum = 0;
+    let sq = 0;
+    for (const v of scores) { sum += v; sq += v * v; }
+    const mean = sum / scores.length;
+    const std = Math.sqrt(Math.max(1e-9, sq / scores.length - mean * mean));
+    const order = noise ? [] : [...scores.keys()].filter((n) => scores[n] >= SEM_MIN_COS && (scores[n] - mean) / std >= SEM_MIN_Z)
+      .sort((a, b) => scores[b] - scores[a]).slice(0, SEM_MAX);
+    scores.pass = new Set(order);
+  }
+  return { scores, pass: scores.pass };
+}
+
+function setSemState(name) {
+  sem.state = name;
+  renderSemStatus();
+}
+
+function renderSemStatus() {
+  const el = els.semStatus;
+  const searching = !!state.q && !!sem.info;
+  let body = null;
+  if (searching && sem.state === 'loading') {
+    body = [h('span', { text: `טוען את החיפוש לפי משמעות, פעם אחת בלבד… ${nf.format(sem.percent)}%` }),
+      h('span', { class: 'sem-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${sem.percent}%` }))];
+  } else if (searching && sem.state === 'ask') {
+    const b = h('button', { type: 'button', class: 'btn-link', text: `להפעיל חיפוש לפי משמעות (הורדה של כ-${nf.format(sem.megabytes)} מ״ב)` });
+    b.addEventListener('click', () => { loadSemanticNow(); });
+    body = [h('span', { text: 'מצב חיסכון בנתונים פעיל, לכן החיפוש הוא לפי מילים בלבד. ' }), b];
+  } else if (searching && sem.state === 'error') {
+    body = [h('span', { text: 'החיפוש לפי משמעות לא נטען. מוצגות התאמות לפי מילים בלבד.' })];
+  } else if (searching && sem.state === 'ready' && sem.scores.has(state.q) && sem.found) {
+    body = [h('span', { text: sem.found === results.length
+      ? 'אין רעיון עם המילים האלה עצמן. מוצגים רעיונות קרובים במשמעות.'
+      : `${nf.format(sem.found)} מהרעיונות נמצאו לפי משמעות, בלי המילים עצמן. הם מסומנים ״קרוב במשמעות״.` })];
+  }
+  el.hidden = !body;
+  el.dataset.state = sem.state;
+  el.replaceChildren(...(body || []));
+}
+
+async function loadSemanticNow() {
+  sem.percent = 0;
+  setSemState('loading');
+  try {
+    const { loadSemantic } = await import('./semantic.js');
+    sem.api = await loadSemantic(sem.info, (percent) => { sem.percent = percent; renderSemStatus(); });
+    setSemState('ready');
+    if (state.q) requestSemantic(state.q);
+  } catch (err) {
+    // The catalog works without the model, so this is a warning and not an error.
+    console.warn('semantic search is off:', err);
+    setSemState('error');
+    if (state.q) update({ keepUrl: true });
+  }
+}
+
+/** Ask the model about the query. The list is drawn again when the answer comes. */
+function requestSemantic(q) {
+  if (!sem.info || !q || sem.scores.has(q)) return;
+  if (sem.state === 'idle') {
+    // The model is about 50 MB, so a reader who asked the browser to save data decides.
+    if (navigator.connection && navigator.connection.saveData) setSemState('ask'); else loadSemanticNow();
+    return;
+  }
+  if (sem.state !== 'ready') return;
+  sem.api.scores(q).then((scores) => {
+    if (sem.scores.size > 100) sem.scores.clear();
+    sem.scores.set(q, scores);
+    if (state.q === q) update({ keepUrl: true });
+  }).catch((err) => { console.warn('semantic query failed:', err); });
 }
 
 /* ------------------------------------------------------------------ facets UI */
@@ -381,6 +486,7 @@ function card(i) {
         h('div', { class: 'card-top' },
           h('span', { class: 'card-domain', text: label(DOMAINS, i.domain) }),
           h('span', { class: `stamp stamp-${i.size}`, text: label(SIZES, i.size) })),
+        i.sem ? h('p', { class: 'card-sem', text: 'קרוב במשמעות' }) : null,
         h('h3', { class: 'card-title', text: i.title }),
         h('p', { class: 'card-tagline', text: i.tagline }),
         h('p', { class: 'card-foot', text: [label(PLATFORMS, i.platform), label(LEVELS, i.level), label(TEAMS, i.team)].join(' · ') }))),
@@ -400,6 +506,7 @@ new IntersectionObserver((entries) => {
 }, { rootMargin: '1200px 0px' }).observe(els.gridEnd);
 
 function update({ keepUrl = false } = {}) {
+  requestSemantic(state.q);
   const { out, counts } = compute();
   results = out;
   rendered = 0;
@@ -408,7 +515,10 @@ function update({ keepUrl = false } = {}) {
   renderMore();
   syncFacets(counts);
   renderChips();
-  els.empty.hidden = results.length > 0;
+  // While the model still works on this query, "nothing found" would be too early.
+  const waiting = !!state.q && !!sem.info && !sem.scores.has(state.q) && (sem.state === 'loading' || sem.state === 'ready');
+  els.empty.hidden = results.length > 0 || waiting;
+  renderSemStatus();
   els.count.textContent = results.length === ideas.length
     ? `${nf.format(ideas.length)} רעיונות בקטלוג`
     : `${nf.format(results.length)} מתוך ${nf.format(ideas.length)} רעיונות`;
@@ -694,6 +804,11 @@ async function start() {
     const index = await getJSON('data/index.json');
     ideas = index.ideas;
     tagAlias = index.tag_alias || {};
+    if (index.semantic && index.semantic.count === ideas.length && typeof Worker === 'function') {
+      sem.info = index.semantic;
+      sem.megabytes = Math.round((index.semantic.download_bytes || 50e6) / 1e6);
+      sem.state = 'idle';
+    }
   } catch (err) {
     els.count.textContent = 'לא ניתן לטעון את הרעיונות.';
     els.grid.replaceChildren(h('li', { class: 'empty' },

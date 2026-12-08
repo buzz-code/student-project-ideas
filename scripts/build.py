@@ -12,6 +12,8 @@ plus the tags that the file derives from the domain, the se_areas and the tech.
 When the numpy and onnxruntime packages are installed, the build also writes
 site/data/embeddings.bin: one vector per idea for the semantic search. Without
 them the build still succeeds and the site searches by words only.
+
+  python3 scripts/build.py [--no-semantic | --require-semantic]
 """
 import json
 import re
@@ -73,7 +75,7 @@ def write_embeddings(ideas):
     target = OUT / "embeddings.bin"
     try:
         import numpy as np
-        from semantic_lib import DIM, MODEL_ONNX, Embedder, passage_text
+        from semantic_lib import DIM, MODEL_ONNX, VOCAB_JSON, Embedder, passage_text
         embedder = Embedder()
     except Exception as exc:  # a missing package or model must not stop the build
         target.unlink(missing_ok=True)
@@ -85,8 +87,12 @@ def write_embeddings(ideas):
     vectors = embedder.embed(texts)
     target.write_bytes(np.clip(np.rint(vectors * 127), -127, 127).astype(np.int8).tobytes())
     print(f"  site/data/embeddings.bin: {target.stat().st_size / 1024:.0f} KB ({len(ideas)} x {DIM})")
+    # The site shows the download size before it loads the model, and uses it for the progress bar.
+    extra = sum(f.stat().st_size for f in (ROOT / "site" / "vendor" / "ort").glob("*") if f.is_file())
+    model_bytes = MODEL_ONNX.stat().st_size
     return {"file": "embeddings.bin", "dim": DIM, "count": len(ideas), "scale": 127,
-            "model": MODEL_ONNX.name}
+            "model": MODEL_ONNX.name, "model_bytes": model_bytes,
+            "download_bytes": model_bytes + extra + VOCAB_JSON.stat().st_size + target.stat().st_size}
 
 
 def main():
@@ -157,6 +163,12 @@ def main():
     }
     print(f"built {len(ideas)} ideas ({skipped} lines skipped; run scripts/validate.py for details)")
     semantic = None if "--no-semantic" in sys.argv else write_embeddings(ideas)
+    if semantic is None:
+        (OUT / "embeddings.bin").unlink(missing_ok=True)
+        if "--require-semantic" in sys.argv:
+            # The publish workflow uses this flag, so the public site never loses the semantic search silently.
+            print("error: --require-semantic was given, and the idea vectors were not built")
+            return 1
     sizes["index.json"] = write_json("index.json", {
         "count": len(ideas),
         "ideas": [index_record(i) for i in ideas],

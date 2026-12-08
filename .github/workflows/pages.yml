@@ -5,7 +5,7 @@ name: Publish site
 on:
   push:
     branches: [main]
-    paths: ["ideas/**", "site/**", "scripts/**", "docs/TAXONOMY.md"]
+    paths: ["ideas/**", "site/**", "scripts/**", "docs/TAXONOMY.md", "docs/tags.json"]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,9 @@ jobs:
           python-version: "3.12"
       # A contract error stops the publish. Near-duplicates are reported and do not stop it.
       - run: python3 scripts/validate.py --quiet
-      - run: python3 scripts/build.py
+      # The build runs the search model in site/model/ to make one vector per idea.
+      - run: pip install numpy onnxruntime
+      - run: python3 scripts/build.py --require-semantic
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
