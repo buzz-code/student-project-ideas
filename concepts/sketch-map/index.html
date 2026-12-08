@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ארכיפלג הרעיונות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/demo.css">
+<link rel="stylesheet" href="css/map.css">
+</head>
+<body class="mode-cloud">
+<div id="viewport" aria-label="מפת הרעיונות">
+  <div id="world">
+    <svg id="sea" aria-hidden="true"></svg>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="nodes"></div>
+  </div>
+</div>
+<div id="grain" aria-hidden="true"></div>
+<svg id="links" aria-hidden="true"></svg>
+
+<header class="top">
+  <div class="brand">
+    <h1>ארכיפלג הרעיונות</h1>
+    <p id="lede"><b id="count">396</b> רעיונות לפרויקט. לכל אחד יש הדגמה שזזה. לחצו על מה שמסקרן אתכם.</p>
+  </div>
+  <form class="search" id="search" role="search">
+    <label class="sr" for="q">חיפוש רעיון</label>
+    <input id="q" type="search" placeholder="חיפוש: אוטובוס, בוט, מפה" autocomplete="off">
+    <span id="found" aria-live="polite"></span>
+  </form>
+</header>
+
+<nav class="dock" aria-label="ניווט במפה">
+  <button id="explore" class="pill pill-main" type="button">צאו לחקור את האיים</button>
+  <button id="random" class="pill" type="button">קחו אותי לרעיון אקראי</button>
+  <span class="zoom">
+    <button id="zin" class="pill pill-sq" type="button" aria-label="התקרבות">+</button>
+    <button id="zout" class="pill pill-sq" type="button" aria-label="התרחקות">−</button>
+  </span>
+</nav>
+
+<aside id="panel" hidden aria-labelledby="p-title">
+  <div class="p-scroll">
+    <div class="p-head">
+      <button id="p-close" class="p-close" type="button">סגירה</button>
+      <p class="p-island"><span id="p-island"></span></p>
+      <h2 id="p-title"></h2>
+      <p id="p-tagline" class="p-tagline"></p>
+    </div>
+    <div id="p-demo" class="p-demo"></div>
+    <p id="p-wow" class="p-wow"></p>
+    <dl class="p-facts" id="p-facts"></dl>
+    <h3>הבעיה</h3>
+    <p id="p-problem"></p>
+    <h3>מה בונים בגרסה הראשונה</h3>
+    <ul id="p-mvp" class="p-mvp"></ul>
+    <p id="p-tech" class="p-tech"></p>
+    <h3>רעיונות קרובים</h3>
+    <div id="p-nb" class="p-nb"></div>
+    <button id="p-locate" class="pill pill-main p-locate" type="button">הראו לי איפה זה על המפה</button>
+  </div>
+</aside>
+
+<script type="module" src="js/map.js"></script>
+</body>
+</html>
