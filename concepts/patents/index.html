@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>רשם ההמצאות · בקשות לפרויקטים</title>
+<link rel="stylesheet" href="../../site/css/demo.css">
+<link rel="stylesheet" href="css/registry.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Spirit-duplicator print: every tone becomes a mix of violet ink and paper. -->
+    <filter id="ditto" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="gamma" exponent="2.2"/><feFuncG type="gamma" exponent="2.2"/><feFuncB type="gamma" exponent="2.2"/>
+      </feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.247 0.97"/>
+        <feFuncG type="table" tableValues="0.165 0.95"/>
+        <feFuncB type="table" tableValues="0.392 0.91"/>
+      </feComponentTransfer>
+      <feGaussianBlur stdDeviation="0.25"/>
+    </filter>
+    <!-- Uneven rubber-stamp ink. -->
+    <filter id="stampink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+<a class="skip" href="#main">דילוג לתוכן</a>
+<header class="mast">
+  <a class="mast-home" href="#/" aria-label="רשם ההמצאות, חדר החיפוש">
+    <svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><path id="ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
+      <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width=".8"/>
+      <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <text font-size="10.5" letter-spacing="1.2" fill="currentColor"><textPath href="#ring">רשם ההמצאות · לשכת הבקשות · מחלקת תוכנה ·</textPath></text>
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M44 74 L60 42 L76 74 Z"/><path d="M52 74 L60 58 L68 74"/><line x1="40" y1="78" x2="80" y2="78"/>
+      </g>
+    </svg>
+    <span class="mast-name">רשם ההמצאות</span>
+  </a>
+  <p class="mast-office">לשכת הבקשות · מחלקת פיתוח תוכנה</p>
+  <a class="mast-docket" href="#/docket"><span>התיק שלי</span> <b id="docketCount">0</b></a>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="foot">
+  <p>אב־טיפוס. הבקשות הן רעיונות לפרויקטים. כל סטודנט רשאי לממש כל בקשה.</p>
+</footer>
+<script type="module" src="js/registry.js"></script>
+</body>
+</html>
