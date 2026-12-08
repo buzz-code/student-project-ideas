@@ -1,0 +1,8 @@
+minilm-he-en.int8.onnx and vocab.json are a reduced copy of the model
+sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (Apache License 2.0),
+taken from the ONNX export https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2
+(onnx/model_quantized.onnx and tokenizer.json).
+
+Change: scripts/make_model.py kept the word vectors of 33,500 of the 250,002
+tokens (the tokens that Hebrew and English text uses). The transformer layers
+are not changed. The Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
