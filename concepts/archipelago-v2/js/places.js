@@ -2,20 +2,20 @@
 // Each domain of docs/TAXONOMY.md is an island. A domain that is not listed here
 // still gets an island: its name is made from the domain label and its ink from a hash.
 
-// Print inks of an old survey chart: a light wash for the land, a deep tone for the coast.
+// Muted print pigments, laid on as a wash that is strongest at the coast.
 export const INKS = {
-  verdigris: ['#9cc2ad', '#2f6b57'],
-  ochre: ['#e6c375', '#8a6418'],
-  terracotta: ['#e3a487', '#8e3f24'],
-  madder: ['#e3abae', '#8a3a48'],
-  slate: ['#aebfd3', '#3b5675'],
-  olive: ['#c6c987', '#5c6224'],
-  umber: ['#d1b08f', '#6b4a2c'],
-  teal: ['#8fc6c4', '#1f6466'],
-  heather: ['#cbb3c2', '#5e4458'],
-  lichen: ['#b4cc98', '#46622c'],
-  rust: ['#e7ad6c', '#8a4b16'],
-  stone: ['#cdc8b5', '#59553f'],
+  verdigris: '#5f8f78',
+  ochre: '#b8892f',
+  terracotta: '#a85d40',
+  madder: '#a2525e',
+  slate: '#5a7391',
+  olive: '#7c8240',
+  umber: '#8a6a48',
+  teal: '#3f8086',
+  heather: '#806478',
+  lichen: '#6f8a52',
+  rust: '#b06a35',
+  stone: '#85806a',
 };
 
 // relief: the marks printed on the land. landmark: the chart symbol near the coast.

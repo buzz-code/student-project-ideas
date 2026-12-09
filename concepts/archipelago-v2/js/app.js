@@ -1,6 +1,6 @@
 import { mountDemo, renderThumb } from './demo.js';
 import { DOMAINS, LEVELS, TEAMS, PLATFORMS, AREAS, label } from './labels.js';
-import { buildWorld, GRID } from './world.js';
+import { buildWorld, GRID, onLand } from './world.js';
 import { COLS } from './places.js';
 
 /* The chart is drawn on one canvas, in three levels of detail:
@@ -19,7 +19,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const PAPER = '#f2ead7', INK = '#1d3452', INK2 = '#4b5d73', RED = '#c23b22', SEA = '#c3d6d3', DEPTH = '#7aa0a6';
 const SERIF = '"Frank Ruhl Libre", "David Libre", Georgia, serif';
 const SANS = '"IBM Plex Sans Hebrew", "Assistant", system-ui, sans-serif';
-const FAR = 0.36, NEAR = 1.25;
+const FAR = 0.36, NEAR = 1.0;
 const SIZE_WORD = { L: 'עיירה', M: 'כפר' };
 const SIZE_TIME = { L: '2 עד 4 שבועות', M: 'כשבוע' };
 const WHY = { i: 'נושא', a: 'תחום הנדסי', t: 'טכנולוגיה' };
@@ -176,7 +176,7 @@ const hitsRect = (a, b, m = 0) => a[0] < b[0] + b[2] + m && b[0] < a[0] + a[2] +
 
 /* ------------------------------------------------------------ glyphs */
 
-function glyphSize(s) { return clamp(2.6 + 5.4 * s, 3.2, 13); }
+function glyphSize(s) { return clamp(2.6 + 5.4 * s, 3.2, 12); }
 function drawTown(x, y, u, fill) {
   ctx.fillStyle = fill;
   ctx.fillRect(x - 0.95 * u, y - 0.15 * u, 0.6 * u, 0.6 * u);
@@ -257,12 +257,57 @@ function uiRects() {
     const e = document.querySelector(q);
     if (!e || e.hidden) continue;
     const r = e.getBoundingClientRect();
-    if (r.width && r.height && getComputedStyle(e).visibility !== 'hidden') out.push([r.left - 4, r.top - 4, r.width + 8, r.height + 8]);
+    if (r.width && r.height && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none') out.push([r.left - 4, r.top - 4, r.width + 8, r.height + 8]);
   }
   return out;
 }
 
-let cardRects = [];
+/* Island names: one Prussian-blue lettering, spaced and set on a gentle arc along
+   the island's long axis, in three sizes by the island's weight. */
+const TIER = (isl) => (isl.list.length >= 30 ? 0 : isl.list.length >= 10 ? 1 : 2);
+const widthCache = new Map();
+function charWidths(text, font) {
+  const key = `${font}|${text}`;
+  if (!widthCache.has(key)) { ctx.font = font; widthCache.set(key, [...text].map((c) => ctx.measureText(c).width)); }
+  return widthCache.get(key);
+}
+function arcBox(text, font, fs, spacing, x, y, ang) {
+  const ws = charWidths(text, font);
+  const w = ws.reduce((a, b) => a + b, 0) + spacing * (ws.length - 1) + 8, h = fs * 1.5;
+  const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang));
+  const bw = w * c + h * s, bh = w * s + h * c;
+  return [x - bw / 2, y - bh / 2, bw, bh];
+}
+function arcText(text, x, y, ang, font, spacing, bend, fill) {
+  const chars = [...text], ws = charWidths(text, font);
+  const total = ws.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  const R = bend > 0 ? total / bend : 0;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(ang);
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    let acc = 0;
+    chars.forEach((ch, i) => {
+      const u = total / 2 - (acc + ws[i] / 2);    // Hebrew reads from the right end of the arc
+      acc += ws[i] + spacing;
+      if (ch === ' ') return;
+      ctx.save();
+      if (R) { const phi = u / R; ctx.translate(Math.sin(phi) * R, R * (1 - Math.cos(phi))); ctx.rotate(phi); } else ctx.translate(u, 0);
+      if (pass === 0) { ctx.strokeStyle = 'rgba(242,234,215,.8)'; ctx.lineWidth = 3; ctx.strokeText(ch, 0, 0); } else { ctx.fillStyle = fill; ctx.fillText(ch, 0, 0); }
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+}
+
+function drawRock(x, y, k) {
+  ctx.beginPath();
+  ctx.moveTo(x - 4 * k, y); ctx.lineTo(x + 4 * k, y); ctx.moveTo(x, y - 4 * k); ctx.lineTo(x, y + 4 * k);
+  ctx.stroke();
+  for (const [dx, dy] of [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]]) ctx.fillRect(x + dx * k - 0.6, y + dy * k - 0.6, 1.3, 1.3);
+}
+
+let cardRects = [], hoverIsl = null, selIsl = null;
 function draw(now) {
   if (!W) return;
   dirty = false;
@@ -276,24 +321,25 @@ function draw(now) {
   const midA = smooth(FAR - 0.05, FAR + 0.07, s);
   const center = [W.W / 2, W.H / 2], maxD = Math.hypot(W.W, W.H) / 2;
   const islA = (isl) => clamp((intro - (Math.hypot(isl.x - center[0], isl.y - center[1]) / maxD) * 900) / 600, 0, 1);
+  const focusIsl = hoverIsl || (!open && !hover ? selIsl : null);
 
   /* ---- world space */
   ctx.save();
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (vw / 2 - cam.x * s), dpr * (vh / 2 - cam.y * s));
 
   // Grid of the chart.
-  ctx.strokeStyle = 'rgba(29,52,82,.09)'; ctx.lineWidth = 1 / s;
+  ctx.strokeStyle = 'rgba(29,52,82,.16)'; ctx.lineWidth = 1 / s;
   ctx.beginPath();
   for (let x = W.W; x >= 0; x -= GRID) { ctx.moveTo(x, 0); ctx.lineTo(x, W.H); }
   for (let y = 0; y <= W.H; y += GRID) { ctx.moveTo(0, y); ctx.lineTo(W.W, y); }
   ctx.stroke();
 
-  const visIsl = W.islands.filter((i) => hitsRect([i.x - i.ext - 220, i.y - i.ext - 220, (i.ext + 220) * 2, (i.ext + 220) * 2], view));
+  const visIsl = W.islands.filter((i) => hitsRect([i.x - i.ext - 320, i.y - i.ext - 320, (i.ext + 320) * 2, (i.ext + 320) * 2], view));
 
   // Shallows and depth lines.
   for (const isl of visIsl) {
-    ctx.globalAlpha = islA(isl);
-    ctx.fillStyle = SEA; ctx.globalAlpha *= 0.75; ctx.fill(isl.shallow);
+    ctx.globalAlpha = islA(isl) * 0.6;
+    ctx.fillStyle = SEA; ctx.fill(isl.shallow);
   }
   ctx.setLineDash([5 / s, 5 / s]); ctx.lineWidth = 0.9 / s; ctx.strokeStyle = DEPTH;
   for (const isl of visIsl) {
@@ -302,49 +348,58 @@ function draw(now) {
   }
   ctx.setLineDash([]);
 
-  // Sea routes between islands (far), dashed like ferry lines.
-  const routeA = Math.max(0.12, farA) * clamp((intro - 1300) / 700, 0, 1);
+  // The whole web of sea routes, very faint; an island's own routes, strong.
+  const routeA = clamp((intro - 1300) / 700, 0, 1);
   if (routeA > 0) {
     ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    for (const r of W.routes) {
-      ctx.globalAlpha = routeA * (0.25 + r.k * 0.45);
-      ctx.lineWidth = (1 + r.k * 2.2) / Math.max(s, 0.12) * Math.min(1, s / 0.25);
-      ctx.setLineDash([8 / s, 6 / s]);
-      ctx.beginPath(); ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); ctx.stroke();
+    ctx.setLineDash([8 / s, 7 / s]);
+    ctx.globalAlpha = routeA * 0.09 * farA; ctx.lineWidth = 1 / s;
+    if (farA > 0.02) {
+      ctx.beginPath();
+      for (const r of W.faint) { ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); }
+      ctx.stroke();
+    }
+    if (focusIsl) {
+      ctx.setLineDash([10 / s, 6 / s]);
+      for (const r of focusIsl.routes.slice(0, 7)) {
+        ctx.globalAlpha = routeA * (0.4 + r.k * 0.35);
+        ctx.lineWidth = Math.min(1.1 + r.k * 1.6, 3) / s;
+        ctx.beginPath(); ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); ctx.stroke();
+      }
     }
     ctx.setLineDash([]);
   }
 
-  // Land.
+  // Land: a hand-laid wash, strongest just inside the coast and fading inland,
+  // printed a hair off register from the ink line.
+  const rA = smooth(0.18, 0.4, s);
   for (const isl of visIsl) {
     const a = islA(isl);
     if (!a) continue;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = isl.wash; ctx.fill(isl.land);
-    // A watercolour wash pools darker at its edge.
-    ctx.save(); ctx.clip(isl.land);
-    ctx.strokeStyle = isl.deep; ctx.globalAlpha = a * 0.2; ctx.lineWidth = 26; ctx.stroke(isl.land);
-    ctx.globalAlpha = a * 0.12; ctx.lineWidth = 70; ctx.stroke(isl.land);
-    const rA = smooth(0.3, 0.6, s);
-    if (rA > 0) { ctx.globalAlpha = a * rA * 0.5; ctx.lineWidth = Math.min(1.3 / s, 2.4); ctx.strokeStyle = isl.deep; ctx.stroke(isl.relief); }
+    ctx.save();
+    ctx.translate(2.4 / s, -1.8 / s);
+    ctx.fillStyle = isl.deep;
+    ctx.globalAlpha = a * 0.13; ctx.fill(isl.land); ctx.globalAlpha = a * 0.3; ctx.fill(isl.islets);
+    ctx.clip(isl.land);
+    ctx.strokeStyle = isl.deep;
+    for (const [w, al] of [[12, 0.3], [32, 0.17], [70, 0.1], [130, 0.06]]) { ctx.globalAlpha = a * al; ctx.lineWidth = w; ctx.stroke(isl.land); }
     ctx.restore();
+    if (rA > 0) { ctx.globalAlpha = a * rA * 0.55; ctx.lineWidth = Math.min(1 / s, 2); ctx.strokeStyle = isl.deep; ctx.stroke(isl.relief); }
     ctx.globalAlpha = a;
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.4 / s; ctx.stroke(isl.land);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3 / s; ctx.stroke(isl.land); ctx.lineWidth = 1 / s; ctx.stroke(isl.islets);
   }
   ctx.globalAlpha = 1;
 
   // Faint links between related ideas that are both in view.
   if (midA > 0) {
-    ctx.strokeStyle = INK; ctx.lineWidth = 1 / s; ctx.globalAlpha = 0.13 * midA;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1 / s; ctx.globalAlpha = 0.08 * midA;
     ctx.setLineDash([2 / s, 4 / s]);
     ctx.beginPath();
     const pad = 80 / s;
     const v2 = [view[0] - pad, view[1] - pad, view[2] + pad * 2, view[3] + pad * 2];
+    const inV = (p) => p.x > v2[0] && p.x < v2[0] + v2[2] && p.y > v2[1] && p.y < v2[1] + v2[3];
     for (const l of W.links) {
-      if (!shown(l.a) || !shown(l.b)) continue;
-      const inA = l.a.x > v2[0] && l.a.x < v2[0] + v2[2] && l.a.y > v2[1] && l.a.y < v2[1] + v2[3];
-      const inB = l.b.x > v2[0] && l.b.x < v2[0] + v2[2] && l.b.y > v2[1] && l.b.y < v2[1] + v2[3];
-      if (!inA || !inB) continue;
+      if (!shown(l.a) || !shown(l.b) || !inV(l.a) || !inV(l.b)) continue;
       ctx.moveTo(l.a.x, l.a.y); ctx.lineTo(l.b.x, l.b.y);
     }
     ctx.stroke();
@@ -354,18 +409,38 @@ function draw(now) {
 
   /* ---- screen space */
   const u = glyphSize(s);
-  const band = mobile ? 14 : 18;
-  const ui = [...uiRects(), [0, 0, vw, band + 2], [vw - band - 2, 0, band + 2, vh], [0, vh - 8, vw, 8]];
+  const band = mobile ? 14 : 20;
+  const ui = [...uiRects(), [0, 0, vw, band + 4], [vw - band - 4, 0, band + 4, vh], [0, vh - 14, vw, 14], [0, 0, 14, vh]];
   const rects = ui.slice();
+  const nameBoxes = [];
   labelHits = []; edgeHits = [];
+
+  // Rocks and soundings in the sea.
+  if (s > 0.22) {
+    ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1; ctx.globalAlpha = 0.7 * smooth(0.22, 0.32, s);
+    const k = clamp(s * 1.2, 0.6, 1.2);
+    for (const isl of visIsl) for (const [x, y] of isl.rocks) { const p = toScreen(x, y); drawRock(p[0], p[1], k); }
+  }
+  if (s > 0.45) {
+    ctx.globalAlpha = 0.75 * smooth(0.45, 0.6, s);
+    ctx.font = `italic 500 ${mobile ? 10 : 10.5}px ${SERIF}`; ctx.fillStyle = INK2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const isl of visIsl) for (const [x, y, d] of isl.soundings) {
+      const [px, py] = toScreen(x, y);
+      const box = [px - 9, py - 7, 18, 14];
+      if (rects.some((r) => hitsRect(r, box))) continue;
+      ctx.fillText(d, px, py);
+    }
+  }
+  ctx.globalAlpha = 1;
 
   // Landmarks.
   if (s > 0.26) {
-    const k = clamp(s * 1.1, 0.55, 1.5) * smooth(0.26, 0.34, s);
+    const k = clamp(s * 1.1, 0.55, 1.4) * smooth(0.26, 0.34, s);
     for (const isl of visIsl) {
       const [x, y] = toScreen(isl.lm[0], isl.lm[1]);
       ctx.globalAlpha = islA(isl);
       drawLandmark(isl.place.landmark, x, y, k, isl.deep, isl.wash);
+      rects.push([x - 14 * k, y - 28 * k, 28 * k, 30 * k]);
     }
     ctx.globalAlpha = 1;
   }
@@ -377,20 +452,20 @@ function draw(now) {
   let inset = [0, 0, vw, vh];
   if (focus) {
     const [fx, fy] = toScreen(focus.x, focus.y);
-    inset = [16, mobile ? 70 : 24, vw - 32, vh - (mobile ? 70 : 24) - (mobile && open ? vh * 0.6 : 84)];
+    inset = [band + 8, mobile ? 70 : band + 8, vw - band * 2 - 16, vh - (mobile ? 70 : band + 8) - (mobile && open ? vh * 0.6 : 84)];
     const panelL = !mobile && open ? panelW() + 10 : 0;
     inset[0] += panelL; inset[2] -= panelL;
     ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.lineCap = 'round';
     for (const [o, why] of nbs) {
-      let [x, y] = toScreen(o.x, o.y);
+      const [x, y] = toScreen(o.x, o.y);
       const off = x < inset[0] || x > inset[0] + inset[2] || y < inset[1] || y > inset[1] + inset[3];
       let ex = x, ey = y;
       if (off) {
         // Cut the line where it leaves the visible part of the chart.
         let t = 1;
         const dx = x - fx, dy = y - fy;
-        if (dx) { t = Math.min(t, ((dx > 0 ? inset[0] + inset[2] : inset[0]) - fx) / dx); }
-        if (dy) { t = Math.min(t, ((dy > 0 ? inset[1] + inset[3] : inset[1]) - fy) / dy); }
+        if (dx) t = Math.min(t, ((dx > 0 ? inset[0] + inset[2] : inset[0]) - fx) / dx);
+        if (dy) t = Math.min(t, ((dy > 0 ? inset[1] + inset[3] : inset[1]) - fy) / dy);
         t = clamp(t, 0, 1);
         ex = fx + dx * t; ey = fy + dy * t;
       }
@@ -407,62 +482,63 @@ function draw(now) {
   const vis = ideas.filter((i) => islA(i.island) >= 0.3 && i.sx > -pad && i.sx < vw + pad && i.sy > -pad && i.sy < vh + pad);
   for (const i of vis) {
     const on = shown(i);
-    const isNb = nbSet.has(i);
     ctx.globalAlpha = (on ? 1 : active(i) ? 0.22 : 0.12) * islA(i.island);
-    const col = INK;
-    if (i.size === 'L') drawTown(i.sx, i.sy, u, col); else drawVillage(i.sx, i.sy, u, col);
-    if ((hits && hits.has(i)) || isNb || i === focus) {
+    if (i.size === 'L') drawTown(i.sx, i.sy, u, INK); else drawVillage(i.sx, i.sy, u, INK);
+    if ((hits && hits.has(i)) || nbSet.has(i) || i === focus) {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = RED; ctx.lineWidth = i === focus ? 2.4 : 1.8;
       ctx.beginPath(); ctx.arc(i.sx, i.sy, u * 0.95 + (i === focus ? 5 : 3), 0, Math.PI * 2); ctx.stroke();
       if (i === open) { ctx.beginPath(); ctx.arc(i.sx, i.sy, u * 0.95 + 10, 0, Math.PI * 2); ctx.lineWidth = 1.2; ctx.stroke(); }
     }
+    rects.push([i.sx - u, i.sy - u, u * 2, u * 2]);
   }
   ctx.globalAlpha = 1;
 
-  // Island names: big over the land when far, on the north coast when close.
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const names = W.islands.map((isl) => {
-    const n = isl.list.filter(active).length;
+  // Island names.
+  const order = W.islands.slice().sort((a, b) => (focusIsl === a ? -1 : focusIsl === b ? 1 : b.list.length - a.list.length));
+  for (const isl of order) {
     const h = hits ? isl.list.filter(shown).length : 0;
-    return { isl, n, h };
-  }).sort((a, b) => b.isl.list.length - a.isl.list.length);
-  for (const { isl, n, h } of names) {
-    const a = islA(isl) * clamp((intro - 300) / 500, 0, 1) * (hits && !h ? 0.45 : 1);
+    const a = islA(isl) * clamp((intro - 300) / 500, 0, 1) * (hits && !h ? 0.4 : 1);
     if (!a) continue;
+    const tier = TIER(isl);
     if (farA > 0.02) {
       const [x, y] = toScreen(isl.x, isl.y);
-      const fs = clamp(isl.ext * s * 0.3, 13, mobile ? 19 : 26);
-      ctx.font = `900 ${fs}px ${SERIF}`;
-      const w = ctx.measureText(isl.name).width;
-      const box = [x - w / 2 - 4, y - fs * 0.7, w + 8, fs * 1.45 + 16];
-      if (box[0] + box[2] < 0 || box[0] > vw || box[1] > vh || box[1] + box[3] < 0) continue;
-      if (rects.some((r) => hitsRect(r, box, 2))) continue;
-      rects.push(box);
-      ctx.globalAlpha = a * farA;
-      haloText(isl.name, x, y, isl.deep, PAPER, 4);
-      ctx.font = `500 ${mobile ? 11 : 12}px ${SANS}`;
-      haloText(n === isl.list.length ? `${n} רעיונות` : `${n} מתוך ${isl.list.length}`, x, y + fs * 0.62 + 7, INK2, PAPER, 3);
+      const grow = Math.sqrt(clamp(s / homeCam.s, 1, 1.7));
+      const fs = (mobile ? [16.5, 14, 12.5] : [23, 17.5, 14])[tier] * grow;
+      const font = `${tier === 2 ? 700 : 900} ${fs}px ${SERIF}`, sp = fs * 0.14;
+      const box = arcBox(isl.name, font, fs, sp, x, y, isl.axis);
+      if (box[0] < 0 || box[0] + box[2] > vw || box[1] < 0 || box[1] + box[3] > vh) continue;
+      // A far name may lie over its own towns (the halo keeps it legible); it only avoids the page's controls and other names.
+      if (ui.some((r) => hitsRect(r, box, 2)) || nameBoxes.some((r) => hitsRect(r, box, 2))) continue;
+      nameBoxes.push(box); rects.push(box);
+      ctx.globalAlpha = a * farA * (focusIsl && focusIsl !== isl && !focusIsl.routes.some((r) => r.a === isl || r.b === isl) ? 0.5 : 1);
+      arcText(isl.name, x, y, isl.axis, font, sp, tier === 2 ? 0.12 : 0.3, INK);
       if (h) {
         const t = h === 1 ? 'תוצאה אחת' : `${h} תוצאות`;
-        ctx.font = `600 12px ${SANS}`;
+        ctx.font = `600 12px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(t).width + 14;
-        ctx.fillStyle = RED; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - fs - 22, tw, 19, 9.5); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(t, x, y - fs - 12.5);
+        ctx.fillStyle = RED; ctx.beginPath(); ctx.roundRect(x - tw / 2, box[1] - 22, tw, 19, 9.5); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(t, x, box[1] - 12.5);
       }
     }
     if (midA > 0.02) {
-      const [x, y] = toScreen(isl.x, isl.top - 30);
-      ctx.font = `900 ${mobile ? 17 : 19}px ${SERIF}`;
-      const w = ctx.measureText(isl.name).width;
-      const box = [x - w / 2 - 6, y - 14, w + 12, 40];
-      if (box[0] + box[2] < 0 || box[0] > vw || box[1] > vh || box[1] + box[3] < 0) continue;
+      const fs = mobile ? 16 : 19;
+      const font = `900 ${fs}px ${SERIF}`, sp = fs * 0.14;
+      const ws = charWidths(isl.name, font);
+      const w = ws.reduce((p, q) => p + q, 0) + sp * ws.length;
+      const sub = `${isl.label} · ${isl.list.filter(active).length} רעיונות`;
+      ctx.font = `500 ${mobile ? 11 : 12}px ${SANS}`;
+      const half = Math.max(w, ctx.measureText(sub).width) / 2;
+      let [x, y] = toScreen(isl.x, isl.top - 34);
+      if (x < -w || x > vw + w || y < -40 || y > vh + 40) continue;
+      x = clamp(x, half + band + 14, vw - half - band - 14);     // a name stays whole at the edge
+      const box = [x - half - 6, y - 14, half * 2 + 12, 42];
       if (rects.some((r) => hitsRect(r, box, 2))) continue;
       rects.push(box);
       ctx.globalAlpha = a * midA;
-      haloText(isl.name, x, y, isl.deep, PAPER, 4);
-      ctx.font = `500 12px ${SANS}`;
-      haloText(isl.label, x, y + 19, INK2, PAPER, 3);
+      arcText(isl.name, x, y, 0, font, sp, 0.1, INK);
+      ctx.font = `500 ${mobile ? 11 : 12}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      haloText(sub, x, y + 20, INK2, PAPER, 3);
     }
   }
   ctx.globalAlpha = 1;
@@ -471,14 +547,13 @@ function draw(now) {
   cardRects = s >= NEAR ? layoutCards(vis, rects, focus, nbSet) : [];
   syncCards();
   for (const c of cardRects) {
-    // A thin leader from the card to its settlement.
-    ctx.strokeStyle = INK; ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+    ctx.strokeStyle = INK; ctx.globalAlpha = 0.6; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(c.idea.sx, c.idea.sy); ctx.lineTo(clamp(c.idea.sx, c.r[0], c.r[0] + c.r[2]), clamp(c.idea.sy, c.r[1], c.r[1] + c.r[3])); ctx.stroke();
     ctx.globalAlpha = 1;
+    rects.push(c.r);
   }
 
-  for (const c of cardRects) rects.push(c.r);
-  // Reasons on the red routes.
+  // Reasons on the red routes, and chips at the edge for related ideas out of view.
   if (focus && midA > 0.5) {
     ctx.font = `500 12px ${SANS}`; ctx.textBaseline = 'middle';
     for (const [o] of nbs) {
@@ -486,12 +561,11 @@ function draw(now) {
       if (!r) continue;
       const why = r.why.map(([k, v]) => (k === 'a' ? label(AREAS, v) : v)).join(' · ');
       const lx = r.off ? r.ex : r.mx, ly = r.off ? r.ey : r.my;
-      const text = r.off ? `${o.title}` : why;
+      const text = r.off ? o.title : why;
       const tw = Math.min(ctx.measureText(text).width, 200) + 16;
-      let bx = clamp(lx - tw / 2, Math.max(10, inset[0] + 4), Math.min(vw - band - 8, inset[0] + inset[2] + 12) - tw), by = clamp(ly - 11, band + 8, vh - 32);
+      let bx = clamp(lx - tw / 2, Math.max(band + 8, inset[0] + 4), Math.min(vw - band - 8, inset[0] + inset[2] + 12) - tw), by = clamp(ly - 11, band + 8, vh - 32);
       let box = [bx, by, tw, 22];
       if (r.off) {
-        // A chip at the edge slides along it until it is clear of the page's controls and other chips.
         for (let k = 1; k < 12 && rects.some((q) => hitsRect(q, box, 2)); k++) {
           by = clamp(ly - 11 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 28, band + 8, vh - 32);
           box = [bx, by, tw, 22];
@@ -509,15 +583,15 @@ function draw(now) {
     }
   }
 
-  // Idea titles.
+  // Idea titles: never over a coast line, never over each other.
   if (midA > 0.02) {
     const carded = new Set(cardRects.map((c) => c.idea));
     const cand = vis.filter((i) => active(i) && !carded.has(i) && (shown(i) || nbSet.has(i) || i === focus));
     const pri = (i) => (i === focus ? -1e9 : 0) + (nbSet.has(i) ? -1e8 : 0) + (hits && hits.has(i) ? -1e7 : 0)
       + (i.size === 'L' ? -1e6 : 0) + Math.hypot(i.sx - vw / 2, i.sy - vh / 2);
     cand.sort((a, b) => pri(a) - pri(b));
-    // Settlements count as taken room, so a title never covers a town or a village.
-    const dots = vis.filter(active).map((i) => [i.sx - u, i.sy - u, u * 2, u * 2, i]);
+    const glyphs = vis.filter(active).map((i) => [i.sx - u, i.sy - u, u * 2, u * 2, i]);
+    const side = (isl, px, py) => { const [wx, wy] = toWorld(px, py); return onLand(isl, wx, wy, 4 / s) ? 1 : onLand(isl, wx, wy, -4 / s) ? 0 : -1; };
     let budget = mobile ? 26 : 70;
     for (const i of cand) {
       if (budget <= 0) break;
@@ -534,16 +608,20 @@ function draw(now) {
       ];
       for (const [bx, by, align] of opts) {
         const box = [bx - 2, by - 1, width + 4, h + 2];
-        if (box[0] < 4 || box[0] + box[2] > vw - 4 || box[1] < 4 || box[1] + box[3] > vh - 4) continue;
+        if (box[0] < band + 4 || box[0] + box[2] > vw - band - 4 || box[1] < band + 4 || box[1] + box[3] > vh - 14) continue;
         if (rects.some((r) => hitsRect(r, box, 3))) continue;
-        if (dots.some((d) => d[4] !== i && hitsRect(d, box, 1))) continue;
+        if (glyphs.some((d) => d[4] !== i && hitsRect(d, box, 1))) continue;
+        // All of the label on land, or all of it at sea: a coast never runs through a title.
+        const pts = [[box[0], box[1]], [box[0] + box[2], box[1]], [box[0], box[1] + box[3]], [box[0] + box[2], box[1] + box[3]], [box[0] + box[2] / 2, box[1] + box[3] / 2]];
+        const sides = pts.map(([px, py]) => side(i.island, px, py));
+        if (sides.includes(0) || (sides.includes(1) && sides.includes(-1))) continue;
         rects.push(box);
         budget--;
         const hot = i === focus || nbSet.has(i);
         ctx.globalAlpha = midA * (shown(i) || hot ? 1 : 0.5);
         ctx.font = font; ctx.textBaseline = 'top'; ctx.textAlign = align;
         const ax = align === 'center' ? bx + width / 2 : align === 'left' ? bx : bx + width;
-        lines.forEach((l, n) => haloText(l, ax, by + n * lh, hot ? RED : INK, PAPER, 3.4));
+        lines.forEach((l, n) => haloText(l, ax, by + n * lh, hot ? RED : INK, PAPER, 3.2));
         labelHits.push({ r: box, idea: i });
         break;
       }
@@ -551,20 +629,46 @@ function draw(now) {
     ctx.globalAlpha = 1;
   }
 
-  // The boat of the random trip, with its wake.
+  // Never an empty view: point to the nearest settlement.
+  if (s > FAR && !vis.some((i) => shown(i) && i.sx > 0 && i.sx < vw && i.sy > 0 && i.sy < vh)) {
+    let best = null, bd = Infinity;
+    for (const i of ideas) { if (!shown(i)) continue; const d = Math.hypot(i.x - cam.x, i.y - cam.y); if (d < bd) { bd = d; best = i; } }
+    if (best) {
+      const [x, y] = toScreen(best.x, best.y);
+      const dx = x - vw / 2, dy = y - vh / 2, L = Math.hypot(dx, dy) || 1;
+      const t = Math.min((vw / 2 - 140) / Math.abs(dx || 1), (vh / 2 - 90) / Math.abs(dy || 1));
+      const cx = vw / 2 + dx * t, cy = vh / 2 + dy * t;
+      const text = `${best.island.name}: ${best.title}`;
+      ctx.font = `600 13px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = Math.min(ctx.measureText(text).width, 240) + 34;
+      const box = [clamp(cx - tw / 2, band + 10, vw - band - 10 - tw), clamp(cy - 15, band + 60, vh - 110), tw, 30];
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.roundRect(...box, 3); ctx.fill();
+      ctx.save(); ctx.translate(box[0] + (dx > 0 ? box[2] - 12 : 12), box[1] + 15); ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = PAPER; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.fill(); ctx.restore();
+      ctx.fillStyle = PAPER;
+      ctx.save(); ctx.beginPath(); ctx.rect(box[0] + 22, box[1], tw - 34, 30); ctx.clip();
+      ctx.fillText(text, box[0] + tw / 2 + (dx > 0 ? -6 : 6), box[1] + 15.5);
+      ctx.restore();
+      edgeHits.push({ r: box, idea: best, toward: true });
+      void L;
+    }
+  }
+
+  // The boat of the random trip, with its course line.
   if (boat) {
     const t = boat.t;
     const pt = (tt) => {
       const a = 1 - tt;
       return [a * a * boat.p0[0] + 2 * a * tt * boat.c[0] + tt * tt * boat.p1[0], a * a * boat.p0[1] + 2 * a * tt * boat.c[1] + tt * tt * boat.p1[1]];
     };
-    ctx.strokeStyle = INK; ctx.globalAlpha = 0.6 * (boat.moving ? 1 : clamp((boat.until - now) / 1500, 0, 1)); ctx.lineWidth = 1.4; ctx.setLineDash([3, 5]);
+    const fade = boat.moving ? 1 : clamp((boat.until - now) / 1500, 0, 1);
+    ctx.strokeStyle = RED; ctx.globalAlpha = 0.85 * fade; ctx.lineWidth = 1.8; ctx.setLineDash([3, 5]);
     ctx.beginPath();
     for (let k = 0; k <= 40; k++) { const [x, y] = toScreen(...pt((k / 40) * t)); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
     ctx.stroke(); ctx.setLineDash([]);
     const [bx, by] = toScreen(...pt(t));
     const [nx] = toScreen(...pt(Math.min(1, t + 0.02)));
-    ctx.globalAlpha = boat.moving ? 1 : clamp((boat.until - now) / 1500, 0, 1);
+    ctx.globalAlpha = fade;
     drawBoat(bx + (boat.moving ? 0 : 22), by - (boat.moving ? 0 : 4), Math.atan2(0, nx - bx || boat.dir), mobile ? 1 : 1.15);
     ctx.globalAlpha = 1;
   }
@@ -572,39 +676,60 @@ function draw(now) {
   drawFrame();
 }
 
-// The chart's neatline: a double rule with the grid letters and numbers.
+// The chart's border: a graduated ladder in the margin, letters and numbers of the
+// grid squares, and a double neatline.
+let lastScale = 0;
 function drawFrame() {
-  const band = mobile ? 14 : 18, s = cam.s;
+  const band = mobile ? 14 : 20, s = cam.s, thin = mobile ? 8 : 10;
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, vw, band); ctx.fillRect(vw - band, 0, band, vh);
-  ctx.fillRect(0, vh - 5, vw, 5); ctx.fillRect(0, 0, 5, vh);
-  ctx.strokeStyle = INK; ctx.lineWidth = 1;
-  ctx.strokeRect(band + 0.5, band + 0.5, vw - band * 2 - 1, vh - band - 5.5);
-  ctx.lineWidth = 2;
-  ctx.strokeRect(2, 2, vw - 4, vh - 4);
-  ctx.font = `600 ${mobile ? 10 : 11}px ${SANS}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.globalAlpha = 0.85;
+  ctx.fillRect(0, vh - thin, vw, thin); ctx.fillRect(0, 0, thin, vh);
+  const L = thin, T = band, R = vw - band, B = vh - thin;
+  // Ladder: alternate filled steps, a fifth of a grid square each.
+  const step = GRID / 5;
+  ctx.fillStyle = INK;
+  const k0 = Math.floor((cam.x - vw / 2 / s) / step) - 1, k1 = Math.ceil((cam.x + vw / 2 / s) / step) + 1;
+  for (let k = k0; k <= k1; k++) {
+    if (((k % 2) + 2) % 2) continue;
+    const x0 = clamp(toScreen(W.W - k * step, 0)[0], L, R), x1 = clamp(toScreen(W.W - (k + 1) * step, 0)[0], L, R);
+    ctx.fillRect(Math.min(x0, x1), T - 4, Math.abs(x1 - x0), 4);
+    ctx.fillRect(Math.min(x0, x1), B, Math.abs(x1 - x0), 3);
+  }
+  const j0 = Math.floor((cam.y - vh / 2 / s) / step) - 1, j1 = Math.ceil((cam.y + vh / 2 / s) / step) + 1;
+  for (let j = j0; j <= j1; j++) {
+    if (((j % 2) + 2) % 2) continue;
+    const y0 = clamp(toScreen(0, j * step)[1], T, B), y1 = clamp(toScreen(0, (j + 1) * step)[1], T, B);
+    ctx.fillRect(R, y0, 4, y1 - y0);
+    ctx.fillRect(L - 3, y0, 3, y1 - y0);
+  }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1; ctx.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1);
+  ctx.lineWidth = 1; ctx.strokeRect(L - 3.5, T - 4.5, R - L + 8, B - T + 8);
+  ctx.lineWidth = 2.5; ctx.strokeRect(1.5, 1.5, vw - 3, vh - 3);
+  ctx.font = `600 ${mobile ? 10 : 12}px ${SANS}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let c = 0; c < W.cols; c++) {
-    const wx = W.W - (c + 0.5) * GRID;
-    const [x] = toScreen(wx, 0);
-    if (x > band * 2 && x < vw - band * 2) ctx.fillText(COLS[c % COLS.length] + (c >= COLS.length ? '׳' : ''), x, band / 2 + 1);
-    const [xl] = toScreen(W.W - c * GRID, 0);
-    if (xl > band && xl < vw - band) { ctx.fillRect(xl - 0.5, band - 5, 1, 5); }
+    const [x] = toScreen(W.W - (c + 0.5) * GRID, 0);
+    if (x > band * 2 && x < vw - band * 2) ctx.fillText(COLS[c % COLS.length] + (c >= COLS.length ? '׳' : ''), x, (band - 4) / 2 + 1);
   }
   for (let r = 0; r < W.rows; r++) {
     const [, y] = toScreen(0, (r + 0.5) * GRID);
-    if (y > band * 2 && y < vh - 12) ctx.fillText(String(r + 1), vw - band / 2, y);
-    const [, yl] = toScreen(0, r * GRID);
-    if (yl > band && yl < vh) ctx.fillRect(vw - band, yl - 0.5, 5, 1);
+    if (y > band * 2 && y < vh - 16) ctx.fillText(String(r + 1), vw - band / 2 + 2, y);
   }
-  ctx.globalAlpha = 1;
+  // The scale bar in the title cartouche follows the zoom.
+  if (Math.abs(lastScale - s) > 1e-4) {
+    lastScale = s;
+    const opts = [[1, 'משבצת אחת'], [2, 'חצי משבצת'], [5, 'חמישית משבצת'], [10, 'עשירית משבצת']];
+    const [d, txt] = opts.find(([k]) => (GRID * s) / k <= 170) || opts[3];
+    const bar = $('#scale-bar');
+    if (bar) { bar.style.width = `${Math.round((GRID * s) / d)}px`; $('#scale-label').textContent = txt; }
+  }
 }
 
 /* ------------------------------------------------------------ near cards */
 
 const cardCache = new Map();
 let thumbBudget = 0;
-function cardSize() { return mobile ? [150, 132] : [184, 150]; }
+function cardSize() { return mobile ? [148, 126] : [172, 140]; }
 function layoutCards(vis, rects, focus, nbSet) {
   const [cw, ch] = cardSize();
   const u = glyphSize(cam.s);
@@ -738,7 +863,7 @@ addEventListener('gesturestart', (e) => e.preventDefault());
 
 function pick(px, py, touch) {
   if (!W) return null;
-  for (const h of edgeHits) if (px >= h.r[0] && px <= h.r[0] + h.r[2] && py >= h.r[1] && py <= h.r[1] + h.r[3]) return { idea: h.idea };
+  for (const h of edgeHits) if (px >= h.r[0] && px <= h.r[0] + h.r[2] && py >= h.r[1] && py <= h.r[1] + h.r[3]) return { idea: h.idea, toward: h.toward };
   if (cam.s > 0.26) {
     let best = null, bd = (touch ? 24 : 14) + glyphSize(cam.s) * 0.5;
     for (const i of ideas) {
@@ -760,8 +885,10 @@ function pick(px, py, touch) {
 function onTap(px, py, kind) {
   const now = performance.now();
   const p = pick(px, py, kind !== 'mouse');
+  if (p && p.toward) { flyToIsland(p.idea.island); return; }
   if (p && p.idea) { openIdea(p.idea); return; }
   if (p && p.isl && cam.s < FAR + 0.05) { flyToIsland(p.isl); return; }
+  if (!p && selIsl) { selIsl = null; kick(); }
   if (kind !== 'mouse' && now - lastTap < 320) { zoomAt(px, py, 1.8); lastTap = 0; return; }
   lastTap = now;
 }
@@ -774,10 +901,11 @@ function onHoverMove(px, py) {
   chart.classList.toggle('pointing', !!(idea || isl));
   setHover(idea);
   if (idea) showTip(px, py, idea.title, `${SIZE_WORD[idea.size]} · ${idea.island.name}`);
-  else if (isl) showTip(px, py, isl.name, `${isl.label} · ${isl.list.length} רעיונות`);
+  else if (isl) showTip(px, py, isl.name, `${isl.label} · ${isl.list.length} רעיונות: ${isl.nL} עיירות, ${isl.nM} כפרים`);
   else hideTip();
+  if (hoverIsl !== isl) { hoverIsl = isl; kick(); }
 }
-chart.addEventListener('pointerleave', () => { if (!pointers.size) { setHover(null); hideTip(); } });
+chart.addEventListener('pointerleave', () => { if (!pointers.size) { setHover(null); hideTip(); hoverIsl = null; kick(); } });
 function showTip(px, py, t, s) {
   tip.replaceChildren(el('b', '', t), el('span', '', s));
   tip.hidden = false;
@@ -804,9 +932,10 @@ chart.addEventListener('keydown', (e) => {
 function flyToIsland(isl, then) {
   const c = fitCam(isl.x - isl.ext - 60, isl.top - 90, isl.x + isl.ext + 60, isl.y + isl.ext + 40, 0.95);
   c.s = clamp(c.s, FAR + 0.12, 1.1);
+  selIsl = isl;
   flyTo(c, 1000, then);
 }
-function goHome() { flyTo(homeCam, 900); }
+function goHome() { selIsl = null; flyTo(homeCam, 900); }
 $('#home').addEventListener('click', goHome);
 $('#zin').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1.6));
 $('#zout').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1 / 1.6));
@@ -837,6 +966,7 @@ $('#random').addEventListener('click', sailRandom);
 
 function openIdea(idea, fly = true) {
   open = idea;
+  selIsl = null;
   hideTip();
   const isl = idea.island;
   panel.style.setProperty('--deep', isl.deep);
@@ -943,13 +1073,13 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#search
 function setSize(k, on) {
   sizes[k] = on;
   if (!sizes.L && !sizes.M) sizes[k === 'L' ? 'M' : 'L'] = true;
-  document.querySelectorAll('.lg-size input').forEach((b) => { b.checked = sizes[b.dataset.size]; });
+  document.querySelectorAll('.lg-size').forEach((b) => b.setAttribute('aria-pressed', String(sizes[b.dataset.size])));
   document.querySelectorAll('.ix-idea').forEach((b) => { b.parentElement.hidden = !sizes[b.dataset.size]; });
   if (open && !sizes[open.size]) closePanel(false);
   runSearch();
   kick();
 }
-document.querySelectorAll('.lg-size input').forEach((b) => b.addEventListener('change', () => setSize(b.dataset.size, b.checked)));
+document.querySelectorAll('.lg-size').forEach((b) => b.addEventListener('click', () => setSize(b.dataset.size, !sizes[b.dataset.size])));
 
 /* ------------------------------------------------------------ sheets: index and legend */
 
@@ -1009,18 +1139,25 @@ function layoutFor() {
   if (!mobile) { $('#legend').hidden = false; document.body.classList.remove('legend-open'); }
   else if (!document.body.classList.contains('legend-open')) $('#legend').hidden = true;
 }
-function build() {
-  const wide = innerWidth / innerHeight >= 1;
-  if (!W || W.wide !== wide) {
+// The chart takes the shape of the room it has on screen, so the full view fills it.
+function chartAspect() {
+  const top = mobile ? 70 : 30, bottom = mobile ? 84 : 76, side = mobile ? 14 : 40;
+  return clamp((vw - side * 2) / (vh - top - bottom), 0.4, 2.4);
+}
+function build(force) {
+  const aspect = chartAspect();
+  if (!W || force || Math.abs(Math.log(aspect / W.aspect)) > 0.2) {
     for (const i of ideas) { i.cardPos = undefined; }
-    W = buildWorld(ideas, (d) => label(DOMAINS, d), wide);
-    W.wide = wide;
+    W = buildWorld(ideas, (d) => label(DOMAINS, d), aspect);
+    const faint = new Set();
+    for (const isl of W.islands) isl.routes.slice(0, 2).forEach((r) => faint.add(r));
+    W.faint = [...faint];
     buildIndex();
     setSize('L', sizes.L);
   }
-  homeCam = fitCam(0, 0, W.W, W.H, 1.02);
+  homeCam = fitCam(260, 260, W.W - 260, W.H - 260, 1);
   sMin = homeCam.s * 0.9;
-  sMax = 2;
+  sMax = mobile ? 1.5 : 1.6;
 }
 
 let lastSize = [innerWidth, innerHeight];
@@ -1029,11 +1166,13 @@ addEventListener('resize', () => {
   build.t = setTimeout(() => {
     const [w0, h0] = lastSize;
     lastSize = [innerWidth, innerHeight];
-    const wasWide = w0 / h0 >= 1;
     layoutFor();
     if (!W) return;
-    // Phones resize when the address bar moves; only a new orientation rebuilds the chart.
-    if ((innerWidth / innerHeight >= 1) !== wasWide || Math.abs(innerWidth - w0) > 80) { build(); Object.assign(cam, homeCam); Object.assign(tgt, homeCam); }
+    // Phones resize when the address bar moves; the chart is rebuilt only for a real change of shape.
+    const before = W;
+    build();
+    if (W !== before || Math.abs(innerWidth - w0) > 80) { Object.assign(cam, homeCam); Object.assign(tgt, homeCam); }
+    void h0;
     clampCam(cam); clampCam(tgt);
     kick();
   }, 200);
@@ -1056,8 +1195,8 @@ Promise.all([fetch('data/ideas.json').then((r) => r.json()), fontsReady]).then((
   for (const i of ideas) i._text += ` ${norm(i.island.name)}`;
   $('#count').textContent = ideas.length;
   $('#nisl').textContent = W.islands.length;
-  $('#nL').textContent = `${ideas.filter((i) => i.size === 'L').length} רעיונות על המפה`;
-  $('#nM').textContent = `${ideas.filter((i) => i.size === 'M').length} רעיונות על המפה`;
+  $('#nL').textContent = ideas.filter((i) => i.size === 'L').length;
+  $('#nM').textContent = ideas.filter((i) => i.size === 'M').length;
   $('#q').placeholder = mobile ? `חיפוש ב-${ideas.length} רעיונות` : 'חיפוש: שיבוץ, מפה, ארכיון';
   Object.assign(cam, homeCam); Object.assign(tgt, homeCam);
   introT0 = performance.now();
