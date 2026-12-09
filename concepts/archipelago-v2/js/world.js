@@ -21,6 +21,22 @@ export function seeded(text) {
   };
 }
 export const hashOf = (text) => Math.floor(seeded(text)() * 1e9);
+/* The seas: groups of related domains that lie together on the chart. Seeds are
+   where each sea starts, as fractions of the sheet, for a wide and a tall screen. */
+const SEAS = ['ים השווקים', 'ים המחברות', 'ים הכיכרות', 'לגונת הבית', 'מצר המכונות'];
+const SEA_LISTS = [
+  ['small-business', 'retail-ecommerce', 'workplace-hr', 'logistics-supply', 'personal-finance', 'real-estate-housing', 'events-scheduling', 'productivity', 'transport-mobility', 'travel-tourism', 'food-cooking'],
+  ['education', 'kids-learning', 'games-puzzles-educational', 'math', 'science-lab', 'language-linguistics', 'writing-reading', 'history-heritage', 'art-design-crafts'],
+  ['legal-civic', 'government-data', 'nonprofit-volunteering', 'community-neighborhood', 'accessibility', 'elderly-care', 'emergency-preparedness', 'data-journalism', 'maps-geo'],
+  ['family-home', 'health-habits', 'pets-animals', 'agriculture-gardening', 'environment-energy'],
+  ['developer-tools', 'ai-tools', 'cybersecurity', 'communication'],
+];
+const SEA_OF = Object.fromEntries(SEA_LISTS.flatMap((l, k) => l.map((d) => [d, k])));
+const SEEDS_WIDE = [[0.52, 0.45], [0.15, 0.36], [0.3, 0.76], [0.8, 0.55], [0.56, 0.12]];
+const SEEDS_TALL = [[0.5, 0.45], [0.3, 0.14], [0.32, 0.8], [0.76, 0.7], [0.75, 0.2]];
+// Coast types: steep cliffs, sandy bights, reefs off the shore, or plain.
+const COAST_TYPES = ['cliff', 'sand', 'reef', 'plain', 'sand', 'cliff'];
+
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const mix = (a, b, k) => {
   const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -44,11 +60,11 @@ function makeCoast(seedText, archetype) {
     case 'long': e = 0.42 + r() * 0.16; add(2, [0.15, 0.3], [0.1, 0.16]); add(2, [-0.3, -0.18], [0.05, 0.1]); break;
     case 'crescent': feats.push([rot + Math.PI / 2, -0.62, 0.5]); add(2, [0.2, 0.35], [0.06, 0.1]); break;
     case 'twin': e = 0.38; feats.push([rot + Math.PI / 2, -0.42, 0.28], [rot - Math.PI / 2, -0.32, 0.24]); add(1, [0.2, 0.3], [0.08, 0.12]); break;
-    case 'ragged': noise = 2.1; add(4, [-0.34, -0.18], [0.035, 0.07]); add(2, [0.18, 0.3], [0.04, 0.07]); break;
-    default: add(2, [0.32, 0.5], [0.07, 0.1]); add(2, [0.18, 0.3], [0.08, 0.12]); add(1, [-0.3, -0.2], [0.06, 0.09]);
+    case 'ragged': noise = 1.25; add(3, [-0.3, -0.16], [0.06, 0.1]); add(2, [0.14, 0.24], [0.08, 0.12]); break;
+    default: add(1, [0.28, 0.4], [0.1, 0.14]); add(2, [0.18, 0.3], [0.08, 0.12]); add(1, [-0.3, -0.2], [0.06, 0.09]);
   }
   const harm = [];
-  for (let k = 3; k <= 42; k++) harm.push([k, (0.11 * noise * (0.6 + r() * 0.8)) / Math.pow(k, 1.05), r() * TAU]);
+  for (let k = 3; k <= 42; k++) harm.push([k, (0.085 * noise * (0.6 + r() * 0.8)) / Math.pow(k, k > 12 ? 1.35 : 1.05), r() * TAU]);
   const table = new Float32Array(SAMPLES);
   for (let i = 0; i < SAMPLES; i++) {
     const t = (i / SAMPLES) * TAU;
@@ -201,7 +217,7 @@ function reliefPath(isl) {
 
 /* ------------------------------------------------------------ build */
 
-export function buildWorld(ideas, labelOf, aspect) {
+export function buildWorld(ideas, labelOf, aspect, reserve) {
   const byId = new Map(ideas.map((i) => [i.id, i]));
   const groups = new Map();
   for (const i of ideas) (groups.get(i.domain) || groups.set(i.domain, []).get(i.domain)).push(i);
@@ -214,8 +230,8 @@ export function buildWorld(ideas, labelOf, aspect) {
     isl.archetype = isl.place.shape || ARCHETYPES[h % ARCHETYPES.length];
     isl.coast = makeCoast(`coast-${d}`, isl.archetype);
     // Land in proportion to the ideas, with room to spare: small islands stay small.
-    const need = list.length * CELL * CELL * 1.5 * Math.max(1, Math.pow(list.length / 16, 0.4)) + 14000;   // the big domains read as big land
-    isl.R = Math.max(85, Math.sqrt(need / areaOf(isl.coast)));
+    const need = list.length * CELL * CELL * 1.5 * Math.max(1, Math.pow(list.length / 10, 0.75)) + 9000;   // from atolls to two main landmasses
+    isl.R = Math.max(70, Math.sqrt(need / areaOf(isl.coast)));
     isl.area = areaOf(isl.coast) * isl.R * isl.R;
     let ext = 0;
     for (let k = 0; k < 90; k++) ext = Math.max(ext, radiusAt(isl, (k / 90) * TAU));
@@ -236,60 +252,88 @@ export function buildWorld(ideas, labelOf, aspect) {
     ties.set(k, (ties.get(k) || 0) + 1);
   }
 
-  /* Islands settle by a small force layout: tied islands pull together and all
-     islands keep a strait between them. */
-  const rand = seeded('archipelago-v2');
-  const GAP = 190;
-  islands.forEach((isl, n) => {
-    const ang = n * 2.39996, rad = 240 * Math.sqrt(n);
-    isl.x = Math.cos(ang) * rad * Math.sqrt(aspect); isl.y = Math.sin(ang) * rad / Math.sqrt(aspect);
-  });
+  /* Islands gather in a few seas of related domains. Each sea starts from a seed
+     point on the sheet; inside a sea the straits are narrow, between seas the
+     water is open. The sheet is the home view's own shape, and the rects in
+     `reserve` (the title and the legend, as fractions of the sheet) stay open sea. */
+  const rand = seeded('archipelago-v3');
   const tieList = [...ties].map(([k, w]) => { const [a, b] = k.split('|'); return [islOf.get(a), islOf.get(b), w]; });
   const maxTie = Math.max(1, ...tieList.map((t) => t[2]));
-  for (let it = 0; it < 900; it++) {
-    const cool = 1 - it / 900;
-    for (const isl of islands) { isl.fx = -isl.x * 0.01 / aspect; isl.fy = -isl.y * 0.01 * aspect; }
-    if (it < 650) {
-      for (const [a, b, w] of tieList) {
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-        const f = (d - (a.ext + b.ext + GAP)) * 0.004 * (w / maxTie);
-        a.fx += (dx / d) * f; a.fy += (dy / d) * f; b.fx -= (dx / d) * f; b.fy -= (dy / d) * f;
-      }
+  for (const isl of islands) {
+    isl.sea = SEA_OF[isl.d];
+    if (isl.sea === undefined) {
+      // A domain outside the list joins the sea it has most ties with.
+      const score = SEAS.map(() => 0);
+      for (const [a, b, w] of tieList) { const o = a === isl ? b : b === isl ? a : null; if (o && SEA_OF[o.d] !== undefined) score[SEA_OF[o.d]] += w; }
+      isl.sea = score.indexOf(Math.max(...score));
+    }
+  }
+  const land = islands.reduce((s, i) => s + i.area, 0);
+  const H0 = Math.sqrt(land / 0.21 / aspect), W0 = H0 * aspect;
+  const seeds = (aspect >= 1 ? SEEDS_WIDE : SEEDS_TALL).map(([fx, fy]) => [fx * W0, fy * H0]);
+  const walls = (reserve || []).map(([x, y, w, h]) => [x * W0, y * H0, (x + w) * W0, (y + h) * H0]);
+  islands.forEach((isl) => {
+    const [sx, sy] = seeds[isl.sea];
+    isl.x = sx + (rand() - 0.5) * 300; isl.y = sy + (rand() - 0.5) * 300;
+  });
+  const reach = (a, b) => {           // the distance at which two coasts touch, along the line between them
+    const t = Math.atan2(b.y - a.y, b.x - a.x);
+    let ra = 0, rb = 0;
+    for (const o of [-0.45, -0.22, 0, 0.22, 0.45]) { ra = Math.max(ra, radiusAt(a, t + o) * Math.cos(o)); rb = Math.max(rb, radiusAt(b, t + Math.PI + o) * Math.cos(o)); }
+    return ra + rb;
+  };
+  const STRAIT = 70, OPEN = 330, IT = 1800;
+  for (let it = 0; it < IT; it++) {
+    const cool = Math.max(0.3, 1 - it / IT);
+    for (const isl of islands) {
+      const [sx, sy] = seeds[isl.sea];
+      const g = it < IT - 500 ? 0.006 : 0;     // the last rounds only settle overlaps
+      isl.fx = (sx - isl.x) * g; isl.fy = (sy - isl.y) * g;
+    }
+    for (const [a, b, w] of it < IT - 500 ? tieList : []) {
+      if (a.sea !== b.sea) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+      const f = (d - reach(a, b) - STRAIT) * 0.01 * (w / maxTie);
+      a.fx += (dx / d) * f; a.fy += (dy / d) * f; b.fx -= (dx / d) * f; b.fy -= (dy / d) * f;
     }
     for (let i = 0; i < islands.length; i++) for (let j = i + 1; j < islands.length; j++) {
       const a = islands[i], b = islands[j];
       let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       if (d < 1) { dx = rand() - 0.5; dy = rand() - 0.5; d = 1; }
-      const want = a.ext + b.ext + GAP;
+      const want = reach(a, b) + (a.sea === b.sea ? STRAIT : OPEN);
       if (d < want) {
-        const f = (want - d) * 0.5, wa = b.ext / (a.ext + b.ext), wb = 1 - wa;
+        const f = (want - d) * 0.5, wa = b.area / (a.area + b.area), wb = 1 - wa;
         a.fx -= (dx / d) * f * wa; a.fy -= (dy / d) * f * wa; b.fx += (dx / d) * f * wb; b.fy += (dy / d) * f * wb;
       }
     }
-    const k = it < 650 ? Math.max(0.2, cool) : 1;
-    for (const isl of islands) { isl.x += isl.fx * k; isl.y += isl.fy * k; }
+    for (const isl of islands) {
+      isl.x += isl.fx * cool; isl.y += isl.fy * cool;
+      const e = isl.ext * 0.92;
+      isl.x = Math.max(e, Math.min(W0 - e, isl.x)); isl.y = Math.max(e, Math.min(H0 - e, isl.y));
+      // Out of the reserved corners, along the shortest way.
+      for (const [x0, y0, x1, y1] of walls) {
+        const m = e + 40;
+        if (isl.x > x0 - m && isl.x < x1 + m && isl.y > y0 - m && isl.y < y1 + m) {
+          const opts = [[x0 - m - isl.x, 0], [x1 + m - isl.x, 0], [0, y0 - m - isl.y], [0, y1 + m - isl.y]]
+            .filter(([dx, dy]) => isl.x + dx > e && isl.x + dx < W0 - e && isl.y + dy > e && isl.y + dy < H0 - e)
+            .sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+          if (opts[0]) { isl.x += opts[0][0] * 0.5; isl.y += opts[0][1] * 0.5; }
+        }
+      }
+    }
   }
 
-  // Stretch the short side until the group has the screen's shape. Stretching only
-  // widens the straits, so no two islands can come to overlap.
-  {
-    const lo = (k) => Math.min(...islands.map((i) => i[k] - i.ext)), hi = (k) => Math.max(...islands.map((i) => i[k] + i.ext));
-    const span = (k) => Math.max(...islands.map((i) => i[k])) - Math.min(...islands.map((i) => i[k]));
-    const w = hi('x') - lo('x'), h = hi('y') - lo('y');
-    const stretch = (k, outer, want) => {
-      const sp = span(k), c = (Math.max(...islands.map((i) => i[k])) + Math.min(...islands.map((i) => i[k]))) / 2;
-      const f = Math.max(1, (want - (outer - sp)) / Math.max(1, sp));
-      for (const isl of islands) isl[k] = c + (isl[k] - c) * f;
-    };
-    if (w / h < aspect) stretch('x', w, h * aspect); else stretch('y', h, w / aspect);
-  }
-
-  const M = 420;
-  const minX = Math.min(...islands.map((i) => i.x - i.ext)) - M;
-  const minY = Math.min(...islands.map((i) => i.y - i.ext)) - M;
-  for (const isl of islands) { isl.x -= minX; isl.y -= minY; }
-  const W = Math.max(...islands.map((i) => i.x + i.ext)) + M;
-  const H = Math.max(...islands.map((i) => i.y + i.ext)) + M;
+  const M = 260;
+  for (const isl of islands) { isl.x += M; isl.y += M; }
+  const W = W0 + M * 2, H = H0 + M * 2;
+  // A name for the open water of each sea, set where its islands are not.
+  const seaAreas = SEAS.map((name, k) => {
+    const mine = islands.filter((i) => i.sea === k);
+    if (!mine.length) return null;
+    const cx = mine.reduce((s, i) => s + i.x * i.area, 0) / mine.reduce((s, i) => s + i.area, 0);
+    const cy = mine.reduce((s, i) => s + i.y * i.area, 0) / mine.reduce((s, i) => s + i.area, 0);
+    return { name, x: cx, y: cy, list: mine };
+  }).filter(Boolean);
 
   // Inks: neighbouring islands never share a pigment.
   const inkNames = Object.keys(INKS);
@@ -374,13 +418,41 @@ export function buildWorld(ideas, labelOf, aspect) {
       const x = isl.x + Math.cos(t) * d, y = isl.y + Math.sin(t) * d;
       if (freeSea(x, y, 24)) isl.soundings.push([x, y, String(Math.round(2 + off * (0.05 + r() * 0.08)))]);
     }
-    // Shallows and depth lines differ per island: a wide bank here, a steep shore there.
-    const bank = 34 + r() * 80;
+    // The coast's character sets the shallows: cliffs drop fast, sand shoals far out.
+    isl.coastType = COAST_TYPES[hashOf(`ct-${isl.d}`) % COAST_TYPES.length];
+    const bank = { cliff: 8 + r() * 10, sand: 70 + r() * 50, reef: 40 + r() * 30, plain: 26 + r() * 30 }[isl.coastType];
+    isl.bank = bank;
     isl.land = smoothPath(outlineOf(isl.x, isl.y, isl.R, isl.coast));
     isl.shallow = smoothPath(outlineOf(isl.x, isl.y, isl.R, isl.coast, bank, 120));
-    const nDepth = 1 + Math.floor(r() * 3);
-    isl.contours = [];
-    for (let k = 1; k <= nDepth; k++) isl.contours.push(smoothPath(outlineOf(isl.x, isl.y, isl.R, isl.coast, bank * (0.55 + k * 0.75) + k * 26, 120)));
+    isl.contours = [smoothPath(outlineOf(isl.x, isl.y, isl.R, isl.coast, bank * 1.5 + 50, 120))];
+    // A stretch of the coast where the line is marked, on about half the islands.
+    const K = 240, from = r() * TAU, len = 0.25 + r() * 0.3;
+    const pt = (k, grow) => { const t = (k / K) * TAU; const rr = radiusAt(isl, t) + grow; return [isl.x + Math.cos(t) * rr, isl.y + Math.sin(t) * rr]; };
+    const inStretch = (k) => { const t = (k / K) * TAU; return ((t - from) % TAU + TAU) % TAU < len * TAU; };
+    isl.marks = new Path2D();
+    if (isl.coastType === 'cliff') {
+      for (let k = 0; k < K; k += 1) if (inStretch(k) || k % 3 === 0) {
+        const [x0, y0] = pt(k, 0), [x1, y1] = pt(k, -(inStretch(k) ? 16 : 9));
+        isl.marks.moveTo(x0, y0); isl.marks.lineTo(x1, y1);
+      }
+    } else if (isl.coastType === 'sand') {
+      for (let k = 0; k < K * 2; k++) if (inStretch(k / 2)) { const [x, y] = pt(k / 2, 10 + (k % 3) * 7); isl.marks.moveTo(x + 2.4, y); isl.marks.arc(x, y, 2.4, 0, TAU); }
+    } else if (isl.coastType === 'reef') {
+      for (let k = 0; k < K; k += 2) {
+        const [x, y] = pt(k, bank * 0.75);
+        if (k % 4) { isl.marks.moveTo(x - 6, y); isl.marks.lineTo(x + 6, y); isl.marks.moveTo(x, y - 6); isl.marks.lineTo(x, y + 6); }
+      }
+    }
+    // Half-surveyed: on some islands a stretch of coast is only dotted in.
+    isl.survey = null;
+    if (r() < 0.4) {
+      const at = r() * TAU, n = Math.floor(K * (0.12 + r() * 0.12)), k0 = Math.floor((at / TAU) * K);
+      const solid = new Path2D(), dash = new Path2D();
+      const P = (k) => pt(((k % K) + K) % K, 0);
+      solid.moveTo(...P(k0 + n)); for (let k = k0 + n + 1; k <= k0 + K; k++) solid.lineTo(...P(k));
+      dash.moveTo(...P(k0)); for (let k = k0 + 1; k <= k0 + n; k++) dash.lineTo(...P(k));
+      isl.survey = { solid, dash };
+    }
     isl.relief = reliefPath(isl);
     isl.top = isl.y - radiusAt(isl, -Math.PI / 2);
     // The axis along which the name is set: the island's long side, kept readable.
@@ -424,5 +496,5 @@ export function buildWorld(ideas, labelOf, aspect) {
     links.push({ a: i, b: j, why });
   }
 
-  return { islands, routes, links, W, H, cols, rows, gridRef, aspect };
+  return { islands, routes, links, W, H, cols, rows, gridRef, aspect, seaAreas };
 }

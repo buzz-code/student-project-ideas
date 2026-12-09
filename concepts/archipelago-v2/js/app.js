@@ -1,6 +1,6 @@
 import { mountDemo, renderThumb } from './demo.js';
 import { DOMAINS, LEVELS, TEAMS, PLATFORMS, AREAS, label } from './labels.js';
-import { buildWorld, GRID, onLand } from './world.js';
+import { buildWorld, GRID, onLand, radiusAt, hashOf } from './world.js';
 import { COLS } from './places.js';
 
 /* The chart is drawn on one canvas, in three levels of detail:
@@ -67,12 +67,27 @@ const toWorld = (px, py, c = cam) => [c.x + (px - vw / 2) / c.s, c.y + (py - vh 
 function zoomAt(px, py, f, now = false) {
   const base = now ? cam : tgt;
   const [wx, wy] = toWorld(px, py, base);
-  const s = clamp(base.s * f, sMin, sMax);
-  const c = clampCam({ x: wx - (px - vw / 2) / s, y: wy - (py - vh / 2) / s, s });
+  let s = clamp(base.s * f, sMin, sMax);
+  const at = (z) => clampCam({ x: wx - (px - vw / 2) / z, y: wy - (py - vh / 2) / z, s: z });
+  // Close in, a view must hold a few settlements: zooming in on open sea stops
+  // at the closest zoom that still shows them.
+  if (s > base.s && s > FAR && settlementsIn(at(s)) < 5) {
+    let lo = base.s, hi = s;
+    if (settlementsIn(at(lo)) < 5) s = Math.min(s, Math.max(base.s, homeCam.s * 1.5));
+    else { for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (settlementsIn(at(m)) >= 5) lo = m; else hi = m; } s = lo; }
+  }
+  const c = at(s);
   Object.assign(tgt, c);
   if (now) Object.assign(cam, c);
   flight = null;
   kick();
+}
+function settlementsIn(c) {
+  // Only the middle of the screen counts: the edges sit under the page's controls.
+  const hw = (vw / 2 - (mobile ? 30 : 200)) / c.s, hh = (vh / 2 - (mobile ? 130 : 140)) / c.s;
+  let n = 0;
+  for (const i of ideas) if (shown(i) && Math.abs(i.x - c.x) < hw && Math.abs(i.y - c.y) < hh) n++;
+  return n;
 }
 function panBy(dx, dy, now = true) {
   flight = null;
@@ -322,6 +337,7 @@ function draw(now) {
   const center = [W.W / 2, W.H / 2], maxD = Math.hypot(W.W, W.H) / 2;
   const islA = (isl) => clamp((intro - (Math.hypot(isl.x - center[0], isl.y - center[1]) / maxD) * 900) / 600, 0, 1);
   const focusIsl = hoverIsl || (!open && !hover ? selIsl : null);
+  const focus0 = open || hover;
 
   /* ---- world space */
   ctx.save();
@@ -334,31 +350,55 @@ function draw(now) {
   for (let y = 0; y <= W.H; y += GRID) { ctx.moveTo(0, y); ctx.lineTo(W.W, y); }
   ctx.stroke();
 
+  // Rhumb lines: sixteen bearings out from the compass rose, very faint.
+  const rose = document.querySelector('.compass');
+  if (rose && !rose.hidden) {
+    const r = rose.getBoundingClientRect();
+    if (r.width) {
+      const [rx, ry] = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+      const L = (Math.hypot(vw, vh) * 1.2) / s;
+      ctx.strokeStyle = INK; ctx.lineWidth = 0.7 / s; ctx.globalAlpha = 0.1;
+      ctx.beginPath();
+      for (let k = 0; k < 16; k++) { const t = (k / 16) * Math.PI * 2; ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(t) * L, ry + Math.sin(t) * L); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+
   const visIsl = W.islands.filter((i) => hitsRect([i.x - i.ext - 320, i.y - i.ext - 320, (i.ext + 320) * 2, (i.ext + 320) * 2], view));
 
-  // Shallows and depth lines.
+  // The open sea carries a faint tint; the shallows are darker, in two steps.
+  ctx.globalAlpha = 0.16; ctx.fillStyle = SEA; ctx.fillRect(0, 0, W.W, W.H);
   for (const isl of visIsl) {
-    ctx.globalAlpha = islA(isl) * 0.6;
+    ctx.globalAlpha = islA(isl) * 0.45;
     ctx.fillStyle = SEA; ctx.fill(isl.shallow);
+    ctx.save(); ctx.clip(isl.shallow);
+    ctx.globalAlpha = islA(isl) * 0.35; ctx.strokeStyle = DEPTH; ctx.lineWidth = Math.min(isl.bank, 30) * 0.9; ctx.stroke(isl.land);
+    ctx.restore();
   }
-  ctx.setLineDash([5 / s, 5 / s]); ctx.lineWidth = 0.9 / s; ctx.strokeStyle = DEPTH;
-  for (const isl of visIsl) {
-    ctx.globalAlpha = islA(isl) * 0.55;
-    for (const c of isl.contours) ctx.stroke(c);
+  // One depth line per island, only from mid zoom.
+  const depthA = smooth(0.3, 0.55, s);
+  if (depthA > 0) {
+    ctx.setLineDash([4 / s, 6 / s]); ctx.lineWidth = 0.8 / s; ctx.strokeStyle = DEPTH;
+    for (const isl of visIsl) { ctx.globalAlpha = islA(isl) * 0.35 * depthA; for (const c of isl.contours) ctx.stroke(c); }
+    ctx.setLineDash([]);
   }
-  ctx.setLineDash([]);
 
   // The whole web of sea routes, very faint; an island's own routes, strong.
   const routeA = clamp((intro - 1300) / 700, 0, 1);
   if (routeA > 0) {
     ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    ctx.setLineDash([8 / s, 7 / s]);
-    ctx.globalAlpha = routeA * 0.09 * farA; ctx.lineWidth = 1 / s;
-    if (farA > 0.02) {
-      ctx.beginPath();
-      for (const r of W.faint) { ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); }
-      ctx.stroke();
-    }
+    // A few routes across the sheet at every zoom: two strong ones, the rest faint.
+    const quiet = focusIsl || focus0 ? 0.45 : 1;
+    ctx.setLineDash([2 / s, 6 / s]);
+    ctx.globalAlpha = routeA * 0.32 * quiet; ctx.lineWidth = 1.1 / s;
+    ctx.beginPath();
+    for (const r of W.faint) { ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); }
+    ctx.stroke();
+    ctx.setLineDash([9 / s, 6 / s]);
+    ctx.globalAlpha = routeA * 0.7 * quiet; ctx.lineWidth = 1.8 / s;
+    ctx.beginPath();
+    for (const r of W.grand) { ctx.moveTo(...r.p0); ctx.quadraticCurveTo(...r.c, ...r.p1); }
+    ctx.stroke();
     if (focusIsl) {
       ctx.setLineDash([10 / s, 6 / s]);
       for (const r of focusIsl.routes.slice(0, 7)) {
@@ -372,7 +412,7 @@ function draw(now) {
 
   // Land: a hand-laid wash, strongest just inside the coast and fading inland,
   // printed a hair off register from the ink line.
-  const rA = smooth(0.18, 0.4, s);
+  const rA = smooth(0.18, 0.4, s), marksA = smooth(0.2, 0.32, s);
   for (const isl of visIsl) {
     const a = islA(isl);
     if (!a) continue;
@@ -386,7 +426,13 @@ function draw(now) {
     ctx.restore();
     if (rA > 0) { ctx.globalAlpha = a * rA * 0.55; ctx.lineWidth = Math.min(1 / s, 2); ctx.strokeStyle = isl.deep; ctx.stroke(isl.relief); }
     ctx.globalAlpha = a;
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.3 / s; ctx.stroke(isl.land); ctx.lineWidth = 1 / s; ctx.stroke(isl.islets);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3 / s;
+    if (isl.survey) {
+      ctx.stroke(isl.survey.solid);
+      ctx.setLineDash([1.5 / s, 4 / s]); ctx.stroke(isl.survey.dash); ctx.setLineDash([]);
+    } else ctx.stroke(isl.land);
+    ctx.lineWidth = 1 / s; ctx.stroke(isl.islets);
+    if (marksA > 0) { ctx.globalAlpha = a * marksA * 0.75; ctx.lineWidth = 0.8 / s; ctx.stroke(isl.marks); }
   }
   ctx.globalAlpha = 1;
 
@@ -494,6 +540,18 @@ function draw(now) {
   }
   ctx.globalAlpha = 1;
 
+  // Is any land inside this screen box? A coarse sample is enough for labels.
+  const landIn = (box) => {
+    const [x0, y0] = toWorld(box[0], box[1]), [x1, y1] = toWorld(box[0] + box[2], box[1] + box[3]);
+    const near = W.islands.filter((i) => i.x + i.ext > x0 - 20 && i.x - i.ext < x1 + 20 && i.y + i.ext > y0 - 20 && i.y - i.ext < y1 + 20);
+    if (!near.length) return false;
+    for (let gx = 0; gx <= 6; gx++) for (let gy = 0; gy <= 2; gy++) {
+      const wx = x0 + ((x1 - x0) * gx) / 6, wy = y0 + ((y1 - y0) * gy) / 2;
+      if (near.some((i) => onLand(i, wx, wy, -5 / s))) return true;
+    }
+    return false;
+  };
+
   // Island names.
   const order = W.islands.slice().sort((a, b) => (focusIsl === a ? -1 : focusIsl === b ? 1 : b.list.length - a.list.length));
   for (const isl of order) {
@@ -502,38 +560,76 @@ function draw(now) {
     if (!a) continue;
     const tier = TIER(isl);
     if (farA > 0.02) {
-      const [x, y] = toScreen(isl.x, isl.y);
-      const grow = Math.sqrt(clamp(s / homeCam.s, 1, 1.7));
-      const fs = (mobile ? [16.5, 14, 12.5] : [23, 17.5, 14])[tier] * grow;
-      const font = `${tier === 2 ? 700 : 900} ${fs}px ${SERIF}`, sp = fs * 0.14;
-      const box = arcBox(isl.name, font, fs, sp, x, y, isl.axis);
-      if (box[0] < 0 || box[0] + box[2] > vw || box[1] < 0 || box[1] + box[3] > vh) continue;
-      // A far name may lie over its own towns (the halo keeps it legible); it only avoids the page's controls and other names.
-      if (ui.some((r) => hitsRect(r, box, 2)) || nameBoxes.some((r) => hitsRect(r, box, 2))) continue;
+      // Far names sit in the water beside their island, straight and spaced,
+      // and never on land, on another name or under the page's controls.
+      const small = mobile && tier === 2 && s < homeCam.s * 1.5;
+      if (small && !h && focusIsl !== isl) continue;
+      const grow = Math.sqrt(clamp(s / homeCam.s, 1, 1.6));
+      const fs = (mobile ? [15, 13, 12] : [20, 15.5, 13])[tier] * grow;
+      const font = `${tier === 0 ? 700 : 600} ${fs}px ${SERIF}`, sp = fs * (tier === 0 ? 0.32 : 0.2);
+      const ws = charWidths(isl.name, font);
+      const w = ws.reduce((p, q) => p + q, 0) + sp * (ws.length - 1) + 6, hh = fs * 1.3;
+      const [cx, cy] = toScreen(isl.x, isl.y);
+      const ext = (t) => radiusAt(isl, t) * s;
+      const gap = 5 + fs * 0.2;
+      const cands = [
+        [cx, cy + ext(Math.PI / 2) + gap + hh / 2],
+        [cx, cy - ext(-Math.PI / 2) - gap - hh / 2],
+        [cx - ext(Math.PI) - gap - w / 2, cy],
+        [cx + ext(0) + gap + w / 2, cy],
+        [cx + ext(Math.PI / 4) * 0.72 + w * 0.3, cy + ext(Math.PI / 4) * 0.72 + gap + hh / 2],
+        [cx - ext(3 * Math.PI / 4) * 0.72 - w * 0.3, cy + ext(3 * Math.PI / 4) * 0.72 + gap + hh / 2],
+        [cx + ext(-Math.PI / 4) * 0.72 + w * 0.3, cy - ext(-Math.PI / 4) * 0.72 - gap - hh / 2],
+        [cx - ext(-3 * Math.PI / 4) * 0.72 - w * 0.3, cy - ext(-3 * Math.PI / 4) * 0.72 - gap - hh / 2],
+      ];
+      // More room: shifted along the north and south coasts, then a little further out.
+      for (const k of [1, -1]) for (const f of [0.45, 0.9]) {
+        cands.push([cx + k * w * f, cy + ext(Math.PI / 2 - k * 0.5) * 0.9 + gap + hh / 2]);
+        cands.push([cx + k * w * f, cy - ext(-Math.PI / 2 + k * 0.5) * 0.9 - gap - hh / 2]);
+      }
+      cands.push([cx, cy + ext(Math.PI / 2) + gap * 3 + hh / 2], [cx, cy - ext(-Math.PI / 2) - gap * 3 - hh / 2]);
+      // A main landmass may carry its name across its own land, as a last resort.
+      if (tier === 0) cands.push([cx, cy, true]);
+      let spot = null;
+      for (const [x, y, inland] of cands) {
+        const box = [x - w / 2, y - hh / 2, w, hh];
+        if (box[0] < band + 6 || box[0] + box[2] > vw - band - 6 || box[1] < band + 6 || box[1] + box[3] > vh - 16) continue;
+        if (ui.some((r) => hitsRect(r, box, 2)) || nameBoxes.some((r) => hitsRect(r, box, 3))) continue;
+        if (!inland && landIn(box)) continue;
+        spot = [x, y, box]; break;
+      }
+      if (!spot) continue;
+      const [x, y, box] = spot;
       nameBoxes.push(box); rects.push(box);
       ctx.globalAlpha = a * farA * (focusIsl && focusIsl !== isl && !focusIsl.routes.some((r) => r.a === isl || r.b === isl) ? 0.5 : 1);
-      arcText(isl.name, x, y, isl.axis, font, sp, tier === 2 ? 0.12 : 0.3, INK);
+      arcText(isl.name, x, y, 0, font, sp, 0, INK);
       if (h) {
         const t = h === 1 ? 'תוצאה אחת' : `${h} תוצאות`;
         ctx.font = `600 12px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const tw = ctx.measureText(t).width + 14;
-        ctx.fillStyle = RED; ctx.beginPath(); ctx.roundRect(x - tw / 2, box[1] - 22, tw, 19, 9.5); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(t, x, box[1] - 12.5);
+        ctx.fillStyle = RED; ctx.beginPath(); ctx.roundRect(x - tw / 2, box[1] - 21, tw, 19, 9.5); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(t, x, box[1] - 11.5);
       }
     }
     if (midA > 0.02) {
       const fs = mobile ? 16 : 19;
-      const font = `900 ${fs}px ${SERIF}`, sp = fs * 0.14;
+      const font = `700 ${fs}px ${SERIF}`, sp = fs * 0.24;
       const ws = charWidths(isl.name, font);
       const w = ws.reduce((p, q) => p + q, 0) + sp * ws.length;
       const sub = `${isl.label} · ${isl.list.filter(active).length} רעיונות`;
       ctx.font = `500 ${mobile ? 11 : 12}px ${SANS}`;
       const half = Math.max(w, ctx.measureText(sub).width) / 2;
-      let [x, y] = toScreen(isl.x, isl.top - 34);
-      if (x < -w || x > vw + w || y < -40 || y > vh + 40) continue;
-      x = clamp(x, half + band + 14, vw - half - band - 14);     // a name stays whole at the edge
-      const box = [x - half - 6, y - 14, half * 2 + 12, 42];
-      if (rects.some((r) => hitsRect(r, box, 2))) continue;
+      // North of the coast, or south of it when the north is taken or on land.
+      let x, y, box = null;
+      for (const [wy, dy] of [[isl.top, -34 / s], [isl.y + radiusAt(isl, Math.PI / 2), 16 / s]]) {
+        [x, y] = toScreen(isl.x, wy + dy);
+        if (x < -w || x > vw + w || y < -40 || y > vh + 40) continue;
+        x = clamp(x, half + band + 14, vw - half - band - 14);     // a name stays whole at the edge
+        const b = [x - half - 6, y - 14, half * 2 + 12, 42];
+        if (rects.some((r) => hitsRect(r, b, 2)) || landIn(b)) continue;
+        box = b; break;
+      }
+      if (!box) continue;
       rects.push(box);
       ctx.globalAlpha = a * midA;
       arcText(isl.name, x, y, 0, font, sp, 0.1, INK);
@@ -542,6 +638,49 @@ function draw(now) {
     }
   }
   ctx.globalAlpha = 1;
+
+  // Sea-area names in italic water lettering, in open water near their islands.
+  const seaA = 1 - smooth(0.42, 0.6, s);
+  if (seaA > 0.02 && W.seaAreas) {
+    const fs = (mobile ? 14 : 19) * Math.sqrt(clamp(s / homeCam.s, 1, 1.6));
+    const font = `italic 400 ${fs}px ${SERIF}`, sp = fs * 0.45;
+    ctx.globalAlpha = seaA * 0.8 * clamp((intro - 900) / 600, 0, 1);
+    for (const sea of W.seaAreas) {
+      const ws = charWidths(sea.name, font);
+      const w = ws.reduce((p, q) => p + q, 0) + sp * (ws.length - 1), hh = fs * 1.4;
+      const [cx, cy] = toScreen(sea.x, sea.y);
+      let done = false;
+      for (let ring = 0; ring < 9 && !done; ring++) for (let k = 0; k < (ring ? 12 : 1) && !done; k++) {
+        const t = (k / 12) * Math.PI * 2 + ring * 0.4, d = ring * (mobile ? 34 : 50);
+        const x = cx + Math.cos(t) * d, y = cy + Math.sin(t) * d * 0.7;
+        const box = [x - w / 2, y - hh / 2, w, hh];
+        if (box[0] < band + 6 || box[0] + box[2] > vw - band - 6 || box[1] < band + 6 || box[1] + box[3] > vh - 16) continue;
+        if (rects.some((r) => hitsRect(r, box, 4)) || landIn(box)) continue;
+        // The water must be this sea's: its nearest island belongs to it.
+        const [wx, wy] = toWorld(x, y);
+        let best = null, bd = Infinity;
+        for (const i of W.islands) { const dd = Math.hypot(i.x - wx, i.y - wy) - i.ext; if (dd < bd) { bd = dd; best = i; } }
+        if (best && best.sea !== sea.list[0].sea) continue;
+        rects.push(box);
+        arcText(sea.name, x, y, 0, font, sp, 0, INK2);
+        done = true;
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Soundings along the routes that cross the sheet.
+  if (W.grand && s < 0.7) {
+    ctx.font = `italic 400 ${mobile ? 10 : 11}px ${SERIF}`; ctx.fillStyle = INK2; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.7 * clamp((intro - 1300) / 700, 0, 1);
+    for (const r of [...W.grand, ...W.faint.slice(0, 6)]) for (const [x, y, d] of r.sound) {
+      const [px, py] = toScreen(x, y);
+      const box = [px - 8, py - 7, 16, 14];
+      if (px < band || px > vw - band || py < band || py > vh - 14 || rects.some((q) => hitsRect(q, box))) continue;
+      ctx.fillText(d, px, py);
+    }
+    ctx.globalAlpha = 1;
+  }
 
   // Cards (near) take their room first, then titles fill what is left.
   cardRects = s >= NEAR ? layoutCards(vis, rects, focus, nbSet) : [];
@@ -1144,14 +1283,44 @@ function chartAspect() {
   const top = mobile ? 70 : 30, bottom = mobile ? 84 : 76, side = mobile ? 14 : 40;
   return clamp((vw - side * 2) / (vh - top - bottom), 0.4, 2.4);
 }
+// The title and the legend keep their own sea: their rects as fractions of the home view.
+function reserveRects() {
+  const top = mobile ? 70 : 30, bottom = mobile ? 84 : 76, side = mobile ? 14 : 40;
+  const aw = vw - side * 2, ah = vh - top - bottom;
+  const out = [];
+  for (const q of mobile ? [] : ['.title', '.legend', '.compass']) {
+    const e = document.querySelector(q);
+    if (!e || e.hidden) continue;
+    const r = e.getBoundingClientRect();
+    if (!r.width) continue;
+    out.push([(r.left - 10 - side) / aw, (r.top - 10 - top) / ah, (r.width + 20) / aw, (r.height + 20) / ah]);
+  }
+  return out;
+}
 function build(force) {
   const aspect = chartAspect();
   if (!W || force || Math.abs(Math.log(aspect / W.aspect)) > 0.2) {
     for (const i of ideas) { i.cardPos = undefined; }
-    W = buildWorld(ideas, (d) => label(DOMAINS, d), aspect);
-    const faint = new Set();
-    for (const isl of W.islands) isl.routes.slice(0, 2).forEach((r) => faint.add(r));
-    W.faint = [...faint];
+    W = buildWorld(ideas, (d) => label(DOMAINS, d), aspect, reserveRects());
+    // Routes shown across the whole sheet: the two strongest ties between seas
+    // as strong lines, and the next ones as faint lines, each island at most twice.
+    const between = W.routes.filter((r) => r.a.sea !== r.b.sea).sort((a, b) => b.w - a.w);
+    const within = W.routes.filter((r) => r.a.sea === r.b.sea).sort((a, b) => b.w - a.w);
+    W.grand = between.slice(0, 2);
+    const used = new Map();
+    const take = (r) => { const ok = (used.get(r.a) || 0) < 2 && (used.get(r.b) || 0) < 2; if (ok) { used.set(r.a, (used.get(r.a) || 0) + 1); used.set(r.b, (used.get(r.b) || 0) + 1); } return ok; };
+    W.grand.forEach(take);
+    W.faint = [...between.slice(2, 14), ...within.slice(0, 14)].filter(take);
+    for (const r of [...W.grand, ...W.faint]) {
+      const q = (t) => [(1 - t) ** 2 * r.p0[0] + 2 * (1 - t) * t * r.c[0] + t * t * r.p1[0], (1 - t) ** 2 * r.p0[1] + 2 * (1 - t) * t * r.c[1] + t * t * r.p1[1]];
+      const dx = r.p1[0] - r.p0[0], dy = r.p1[1] - r.p0[1], d = Math.hypot(dx, dy) || 1;
+      const n = Math.max(1, Math.round(d / 520));
+      r.sound = [];
+      for (let k = 1; k <= n; k++) {
+        const [x, y] = q(k / (n + 1));
+        r.sound.push([x - (dy / d) * 26, y + (dx / d) * 26, String(18 + ((hashOf(r.a.d + r.b.d) >> k) % 40))]);
+      }
+    }
     buildIndex();
     setSize('L', sizes.L);
   }

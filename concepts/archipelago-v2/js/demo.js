@@ -4,7 +4,7 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Categorical order is fixed: a slice keeps its color whatever the other slices are.
-const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const SERIES = ['#1d3452', '#b06a35', '#5f8f78', '#b8892f', '#a2525e', '#7c8240', '#806478', '#c23b22'];   // chart inks, so a demo reads as part of the survey
 
 const FRAME_SIZE = {
   phone: { w: 320, h: 620 },

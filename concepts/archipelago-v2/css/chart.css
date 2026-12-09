@@ -171,11 +171,12 @@ button, input { font: inherit; color: inherit; }
   .panel-open .legend { display: none; }
   .legend { width: 250px; }
   .lg-note { display: none; }
-  .sail { left: calc(50% - 70px); }
+  .sail { left: calc(50% - 90px); }
+  body .zoom { flex-direction: column; left: 52px; bottom: 128px; }
 }
-.zoom { position: fixed; bottom: 22px; left: 96px; z-index: 10; display: flex; gap: 6px; }
+.zoom { position: fixed; bottom: 22px; left: 136px; z-index: 10; display: flex; gap: 6px; }
 .compass {
-  position: fixed; bottom: 16px; left: 22px; z-index: 10; width: 64px; height: 64px; padding: 0;
+  position: fixed; bottom: 14px; left: 24px; z-index: 10; width: 100px; height: 100px; padding: 0;
   border: 0; border-radius: 50%; background: transparent; cursor: pointer;
 }
 .compass svg { width: 100%; height: 100%; overflow: visible; transition: transform .6s ease; }
@@ -287,7 +288,7 @@ body:not(.ready) .legend, body:not(.ready) .dock > *, body:not(.ready) .tool-ind
   .sail { position: relative; left: auto; bottom: auto; transform: none; flex: 1; justify-content: center; min-height: 52px; padding: 0 10px; font-size: 15px; gap: 8px; white-space: nowrap; }
   .sail svg { width: 26px; }
   .zoom { display: none; }
-  .compass { top: auto; bottom: 74px; left: 10px; width: 48px; height: 48px; }
+  .compass { top: auto; bottom: 74px; left: 10px; width: 60px; height: 60px; }
   .legend-open .compass, .index-open .compass { visibility: hidden; }
   .tool-index, .tool-legend { position: static; display: block; padding: 0 10px; font-size: 13px; white-space: nowrap; }
   .tool-legend { order: 3; }
@@ -314,3 +315,77 @@ body:not(.ready) .legend, body:not(.ready) .dock > *, body:not(.ready) .tool-ind
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ demos as tipped-in plates */
+/* The moving demo keeps its layout; only its palette and lettering follow the chart:
+   paper, Prussian ink, ruled lines, typewriter numbers. */
+.p-demo .frame, .p-demo .frame-terminal, .c-thumb .frame, .c-thumb .frame-terminal {
+  --d-bg: #fbf7ec; --d-surface: #f2ead7; --d-text: #1d3452; --d-muted: #4b5d73;
+  --d-line: rgba(29, 52, 82, .3); --d-primary: #1d3452; --d-on-primary: #fbf7ec;
+  font-family: var(--sans);
+}
+.p-demo .frame *, .c-thumb .frame * { border-radius: 0 !important; box-shadow: none !important; }
+.p-demo .frame-phone, .c-thumb .frame-phone { border: 3px double var(--ink); }
+.p-demo .frame-notch, .c-thumb .frame-notch { background: var(--ink); height: 6px; }
+.p-demo .frame-desktop, .p-demo .frame-terminal, .c-thumb .frame-desktop, .c-thumb .frame-terminal { border: 1px solid var(--ink); }
+.p-demo .frame-bar, .c-thumb .frame-bar, .p-demo .frame-terminal .frame-bar, .c-thumb .frame-terminal .frame-bar {
+  background: transparent; color: var(--ink); border-bottom: 1px solid var(--ink); font-family: var(--serif); font-weight: 700;
+}
+.p-demo .frame-dots i, .c-thumb .frame-dots i, .p-demo .frame-terminal .frame-dots i, .c-thumb .frame-terminal .frame-dots i { background: transparent; border: 1px solid var(--ink); width: 8px; height: 8px; }
+.p-demo .frame-terminal, .c-thumb .frame-terminal { font-family: "Courier Prime", ui-monospace, monospace; }
+.p-demo .d-term, .p-demo .d-code, .c-thumb .d-term, .c-thumb .d-code,
+.p-demo .frame-terminal .d-code, .c-thumb .frame-terminal .d-code { background: transparent; color: var(--ink); font-family: "Courier Prime", ui-monospace, monospace; }
+.p-demo .d-code-lang, .c-thumb .d-code-lang { background: transparent; color: var(--ink-2); border-bottom: 1px dotted var(--ink-2); }
+.p-demo .d-term-line, .c-thumb .d-term-line, .p-demo .d-code-no, .c-thumb .d-code-no { color: var(--ink-2); }
+.p-demo .d-term-cmd, .c-thumb .d-term-cmd { color: var(--ink); }
+.p-demo .d-term-typing::after, .c-thumb .d-term-typing::after { background: var(--ink); }
+.p-demo .d-stat, .c-thumb .d-stat { background: transparent; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--d-line); }
+.p-demo :is(.d-stat-value, .d-progress-num, .d-legend-value, .d-kb-count, .d-table td, .frame-status),
+.c-thumb :is(.d-stat-value, .d-progress-num, .d-legend-value, .d-kb-count, .d-table td, .frame-status) { font-family: "Courier Prime", ui-monospace, monospace; }
+.p-demo .d-chart-value, .c-thumb .d-chart-value { font-family: "Courier Prime", ui-monospace, monospace; }
+.p-demo .d-progress-track, .c-thumb .d-progress-track { height: 8px; background: transparent; border: 1px solid var(--ink); }
+.p-demo .d-progress-fill, .c-thumb .d-progress-fill { background: repeating-linear-gradient(-45deg, var(--ink) 0 2px, transparent 2px 5px); }
+.p-demo .d-bar, .c-thumb .d-bar { fill: var(--ink); }
+.p-demo .d-line, .c-thumb .d-line { stroke: var(--ink); stroke-width: 1.6; }
+.p-demo .d-dot, .c-thumb .d-dot { fill: var(--card); stroke: var(--ink); stroke-width: 1.5; }
+.p-demo .d-card, .c-thumb .d-card { background: transparent; border: 0; border-top: 1px solid var(--d-line); border-inline-start: 2px solid var(--ink); }
+.p-demo .d-table th, .c-thumb .d-table th { background: transparent; border-bottom: 1.5px solid var(--ink); font-family: var(--serif); }
+.p-demo .d-msg-user, .c-thumb .d-msg-user { background: var(--ink); }
+.p-demo .d-msg-bot, .c-thumb .d-msg-bot { background: transparent; }
+.p-demo .d-input-box, .c-thumb .d-input-box { border: 0; border-bottom: 1px solid var(--ink); background: transparent; }
+.p-demo .d-typing .d-input-box { box-shadow: none; border-bottom-width: 2px; }
+.p-demo .d-header, .c-thumb .d-header { font-family: var(--serif); }
+
+/* The plate: tipped in, a hair off square, held by four photo corners. */
+.p-demo { background: none !important; border: 0 !important; padding: 18px 10px 4px !important; }
+.p-demo .demo-stage {
+  transform: rotate(-0.8deg); outline: 6px solid var(--card); border: 1px solid rgba(29, 52, 82, .35);
+  box-shadow: 0 0 0 7px rgba(29, 52, 82, .25), 3px 5px 0 6px rgba(29, 52, 82, .08);
+}
+.p-demo .demo-stage::after, .c-thumb.demo-stage::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  --c: 20px;
+  background:
+    linear-gradient(135deg, var(--ink) 0 calc(var(--c) * .5), transparent 0) top left / var(--c) var(--c) no-repeat,
+    linear-gradient(225deg, var(--ink) 0 calc(var(--c) * .5), transparent 0) top right / var(--c) var(--c) no-repeat,
+    linear-gradient(45deg, var(--ink) 0 calc(var(--c) * .5), transparent 0) bottom left / var(--c) var(--c) no-repeat,
+    linear-gradient(315deg, var(--ink) 0 calc(var(--c) * .5), transparent 0) bottom right / var(--c) var(--c) no-repeat;
+  opacity: .82;
+}
+.c-thumb.demo-stage::after { --c: 12px; }
+.c-thumb { background: var(--paper) !important; border: 0 !important; }
+.c-thumb.demo-stage { transform: rotate(-1deg) scale(.97); outline: 1px solid rgba(29, 52, 82, .4); }
+
+/* The panel as a survey log. */
+#panel { background: var(--card); }
+#panel .p-scroll { background:
+  linear-gradient(90deg, transparent 22px, rgba(194, 59, 34, .25) 22px, rgba(194, 59, 34, .25) 23px, transparent 23px) 0 0 / 100% 100% no-repeat; }
+#panel h3 { font-weight: 700; letter-spacing: .12em; font-size: 15px; padding-bottom: 3px; border-bottom: 1px solid var(--ink); }
+.p-facts { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 8px 0 10px; }
+.p-facts dd { font-family: var(--serif); font-size: 15px; }
+.p-place { font-family: "Courier Prime", ui-monospace, monospace; font-weight: 700; letter-spacing: .02em; }
+.p-wow { background: none !important; border-inline-start: 0 !important; border-block: 1px dotted var(--ink); font-style: italic; font-family: var(--serif); font-size: 16px !important; }
+.p-tech span { border: 0; border-bottom: 1px solid rgba(29, 52, 82, .35); border-radius: 0; font-family: "Courier Prime", ui-monospace, monospace; }
+.nb { background: transparent; border: 0; border-top: 1px solid rgba(29, 52, 82, .3); border-inline-start: 3px solid var(--deep); border-radius: 0; }
+.demo-controls .btn { font-family: var(--serif); font-weight: 700; }
+.demo-dot { border-radius: 0; transform: rotate(45deg); width: 10px; height: 10px; }
