@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ארכיפלג הרעיונות</title>
+<meta name="claude:search" content="ארכיפלג הרעיונות: מפה של 628 רעיונות לפרויקט לסטודנטים לפיתוח תוכנה, 37 איים לפי תחום, עיירות לפרויקטים גדולים וכפרים לבינוניים, קווי שיט בין רעיונות קרובים, חיפוש, רעיון אקראי והדגמה זזה לכל רעיון">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=IBM+Plex+Sans+Hebrew:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/demo.css">
+<link rel="stylesheet" href="css/chart.css">
+</head>
+<body>
+<div id="chart" tabindex="0" role="application" aria-roledescription="מפה" aria-label="מפת הארכיפלג" aria-describedby="keys">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div id="cards"></div>
+  <div id="tip" hidden aria-hidden="true"></div>
+</div>
+<p id="keys" class="sr">חצים מזיזים את המפה, פלוס ומינוס מקרבים ומרחיקים, אפס מחזיר לכל המפה, האות R מפליגה לרעיון אקראי. את כל הרעיונות אפשר למצוא גם במפתח האיים.</p>
+
+<header class="title">
+  <h1>ארכיפלג הרעיונות</h1>
+  <p class="lede"><span id="count">628</span> רעיונות לפרויקט, ב-<span id="nisl">37</span> איים. כל אי הוא תחום. גררו את המפה, התקרבו, ולחצו על עיירה או על כפר.</p>
+  <form class="search" id="search" role="search">
+    <label class="sr" for="q">חיפוש רעיון</label>
+    <input id="q" type="search" placeholder="חיפוש: שיבוץ, מפה, ארכיון" autocomplete="off" aria-controls="results">
+    <p id="found" aria-live="polite"></p>
+    <ul id="results" hidden></ul>
+  </form>
+</header>
+
+<section id="legend" class="legend" aria-labelledby="legend-h">
+  <h2 id="legend-h">מקרא</h2>
+  <label class="lg-size">
+    <svg class="glyph" viewBox="-12 -12 24 24" aria-hidden="true"><rect x="-9" y="-3" width="6" height="6"/><rect x="-2" y="-8" width="6" height="11"/><rect x="5" y="-1" width="5" height="5"/></svg>
+    <span><b>עיירה</b> פרויקט גדול, 2 עד 4 שבועות <i id="nL"></i></span>
+    <input type="checkbox" data-size="L" checked>
+  </label>
+  <label class="lg-size lg-M">
+    <svg class="glyph" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="5.5"/></svg>
+    <span><b>כפר</b> פרויקט בינוני, כשבוע <i id="nM"></i></span>
+    <input type="checkbox" data-size="M" checked>
+  </label>
+  <p class="lg-route"><svg class="glyph" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 9 Q12 0 23 9"/></svg><span><b>קו שיט</b> בין רעיונות שחולקים קהל, נושא או טכנולוגיה</span></p>
+</section>
+
+<nav class="dock" aria-label="ניווט">
+  <button id="open-index" class="tool tool-index" type="button" aria-expanded="false" aria-controls="index">מפתח האיים</button>
+  <button id="random" class="sail" type="button">
+    <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 17 H29 L25 22 H7 Z"/><path d="M16 2 V16 M16 3 L26 15 H16 M16 6 L8 15 H16"/></svg>
+    הפלגה לרעיון אקראי
+  </button>
+  <span class="zoom">
+    <button id="zin" class="tool sq" type="button" aria-label="התקרבות">+</button>
+    <button id="zout" class="tool sq" type="button" aria-label="התרחקות">−</button>
+  </span>
+  <button id="home" class="compass" type="button" aria-label="כל המפה" title="כל המפה">
+    <svg viewBox="-30 -30 60 60" aria-hidden="true">
+      <circle r="22" class="c-ring"/><circle r="17" class="c-ring thin"/>
+      <path class="c-n" d="M0 -27 L5 0 L0 4 L-5 0 Z"/><path class="c-s" d="M0 27 L5 0 L0 -4 L-5 0 Z"/>
+      <path class="c-s" d="M-27 0 L0 -5 L4 0 L0 5 Z M27 0 L0 -5 L-4 0 L0 5 Z"/>
+      <text y="-17" class="c-t">צ</text>
+    </svg>
+  </button>
+  <button id="open-legend" class="tool tool-legend" type="button" aria-expanded="false" aria-controls="legend">מקרא</button>
+</nav>
+
+<aside id="index" class="index" hidden aria-labelledby="index-h">
+  <div class="ix-head">
+    <h2 id="index-h">מפתח האיים</h2>
+    <button id="close-index" class="tool" type="button">סגירה</button>
+  </div>
+  <div id="ix-list" class="ix-list"></div>
+</aside>
+
+<aside id="panel" hidden aria-labelledby="p-title">
+  <div class="p-grip" aria-hidden="true"></div>
+  <div class="p-scroll">
+    <div class="p-head">
+      <div class="p-top">
+        <p class="p-place"><i></i><span id="p-island"></span></p>
+        <button id="p-close" class="tool p-close" type="button">סגירה</button>
+      </div>
+      <h2 id="p-title"></h2>
+      <p id="p-tagline" class="p-tagline"></p>
+    </div>
+    <div id="p-demo" class="p-demo"></div>
+    <dl class="p-facts" id="p-facts"></dl>
+    <h3>הבעיה</h3>
+    <p id="p-problem"></p>
+    <h3>מה התוכנה עושה</h3>
+    <p id="p-solution"></p>
+    <p id="p-wow" class="p-wow"></p>
+    <h3>הגרסה הראשונה</h3>
+    <ul id="p-mvp" class="p-mvp"></ul>
+    <p id="p-tech" class="p-tech"></p>
+    <h3>קווי שיט מכאן</h3>
+    <ul id="p-nb" class="p-nb"></ul>
+  </div>
+</aside>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
