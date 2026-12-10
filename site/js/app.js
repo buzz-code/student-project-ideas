@@ -243,7 +243,8 @@ function compute() {
   }
   sem.found = out.reduce((n, i) => n + (i.sem ? 1 : 0), 0);
   const by = {
-    mix: (a, b) => (words.length ? b.score - a.score : 0) || a.mix - b.mix,
+    // Without a query, the detailed ideas come first, each group in a stable mixed order.
+    mix: (a, b) => (words.length ? b.score - a.score : (b.d >= RICH) - (a.d >= RICH)) || a.mix - b.mix,
     title: (a, b) => collator.compare(a.title, b.title),
     short: (a, b) => SIZE_RANK[a.size] - SIZE_RANK[b.size] || a.mix - b.mix,
     long: (a, b) => SIZE_RANK[b.size] - SIZE_RANK[a.size] || a.mix - b.mix,

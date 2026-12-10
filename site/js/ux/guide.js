@@ -45,12 +45,17 @@ export function mount(root, core) {
     { key: 'text', q: 'מה מעניין אתכם, במילים שלכם?', sub: 'למשל: סבתא שגרה לבד, חיסכון בחשמל, ילדים שלומדים לקרוא. החיפוש מבין גם משמעות, לא רק מילים.' },
   ];
 
+  let textMissed = false;
   const pool = () => {
-    let list = ans.text ? core.search(ans.text) : core.ideas.slice();
-    list = list.filter((i) => (!ans.world || i.w === ans.world)
+    const fits = (i) => (!ans.world || i.w === ans.world)
       && (!ans.size || i.size === ans.size)
       && (!ans.level || i.level === ans.level)
-      && (!ans.team || (ans.team === 'solo' ? i.team === 1 : i.team > 1)));
+      && (!ans.team || (ans.team === 'solo' ? i.team === 1 : i.team > 1));
+    let list = ans.text ? core.search(ans.text).filter(fits) : [];
+    textMissed = !!ans.text && !list.length;
+    // No idea holds the words (and the meaning search has not found one yet):
+    // the other answers still choose, and the page says so.
+    if (!list.length) { list = core.ideas.filter(fits); for (const i of list) i.score = 0; }
     const rank = (i) => (ans.text ? i.score * 100 : 0) + i.d;   // detailed ideas first
     return list.sort((a, b) => rank(b) - rank(a));
   };
@@ -107,7 +112,7 @@ export function mount(root, core) {
     if (ans.size && i.size === ans.size) out.push(label(SIZES, i.size));
     if (ans.level && i.level === ans.level) out.push(`לרמת ${label(LEVELS, i.level)}`);
     if (ans.team) out.push(i.team === 1 ? 'מתאים לעבודה לבד' : `צוות של ${i.team}`);
-    if (ans.text) out.push(i.sem ? 'קרוב במשמעות למה שכתבתם' : 'מכיל את המילים שכתבתם');
+    if (ans.text && !textMissed) out.push(i.sem ? 'קרוב במשמעות למה שכתבתם' : 'מכיל את המילים שכתבתם');
     if (i.d >= 60) out.push('מתואר בפירוט');
     return out;
   }
@@ -124,6 +129,7 @@ export function mount(root, core) {
     root.replaceChildren(h('div', { class: 'ux-guide' }, progress(),
       h('h1', { class: 'ux-h1', tabindex: '-1', text: list.length ? 'אלה הרעיונות שהכי מתאימים לכם' : 'לא מצאנו רעיון שמתאים לכל התשובות' }),
       h('p', { class: 'ux-lead', text: list.length ? `${list.length} רעיונות מתאימים. הנה ${page * 6 + 1}–${page * 6 + shown.length}, המפורטים קודם.` : 'נסו לדלג על אחת השאלות.' }),
+      textMissed ? h('p', { class: 'ux-note', text: `לא מצאנו רעיון שמתאים גם ל״${ans.text}״, ולכן הבחירה לפי שאר התשובות. החיפוש לפי משמעות עוד עשוי להוסיף התאמות.` }) : null,
       h('ol', { class: 'guide-results' }, shown.map((i) => {
         const saveBtn = h('button', { type: 'button', class: 'btn save-btn', 'aria-pressed': String(core.shortlist.has(i.id)), text: core.shortlist.has(i.id) ? 'שמור' : 'שמירה' });
         saveBtn.addEventListener('click', () => { const on = core.shortlist.toggle(i.id); saveBtn.setAttribute('aria-pressed', String(on)); saveBtn.textContent = on ? 'שמור' : 'שמירה'; });

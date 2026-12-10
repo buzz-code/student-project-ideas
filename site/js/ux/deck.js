@@ -36,8 +36,12 @@ export function mount(root, core) {
   }
 
   function drawTop() {
+    const pick = h('select', { 'aria-label': 'עולם תוכן' }, h('option', { value: '', text: 'כל העולמות' }),
+      core.worlds.map((w) => h('option', { value: w.key, text: w.he })));
+    pick.value = world || '';
+    pick.addEventListener('change', () => { world = pick.value || null; reorder(); draw(); });
     top.replaceChildren(
-      chips(core.worlds.map((w) => [w.key, w.he]), world, 'עולם', (v) => { world = v; }),
+      pick,
       chips(['S', 'M', 'L'].map((v) => [v, label(SIZES, v)]), size, 'משך', (v) => { size = v; }));
   }
 
