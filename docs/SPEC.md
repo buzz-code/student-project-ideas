@@ -1,6 +1,6 @@
 # Requirements: project-idea catalog
 
-Status: version 2 (adds tags and semantic search, sections 9 and 10). `docs/CONTRACT.md` and `docs/TAXONOMY.md` are fixed inputs to this document. This document adds requirements and does not change them.
+Status: version 3 (version 2 added tags and semantic search, sections 9 and 10; version 3 adds content worlds, interface modes and agent access, sections 11-13). `docs/CONTRACT.md` and `docs/TAXONOMY.md` are fixed inputs to this document. This document adds requirements and does not change them.
 
 ## 1. Goals
 
@@ -195,3 +195,37 @@ The test: 20 queries in Hebrew and English on the catalog (238 ideas at that tim
 - Text in other scripts, and accented Latin letters, lose detail: the kept vocabulary has Hebrew and plain Latin tokens only. An accented letter is read as its base letter.
 - The model reads the title, the tagline, the tags and the domain, not the full description. A detail that is only in the `solution` text is found by the word search, not by the semantic search.
 - The model is committed to the repository (35 MB) and the WebAssembly runtime too (15 MB). To change the model, run `scripts/make_model.py` again (see its header), then `build.py`.
+
+## 11. Content worlds, detail and links between worlds
+
+Version 3 adds these sections. The contract does not change: `build.py` computes every new value.
+
+- W1. `docs/worlds.json` groups the 38 domains into 9 content worlds, such as "בית ומשפחה" and "כסף, זכויות ומדינה". Every domain is in exactly one world. Seven worlds are marked `everyday`: their ideas serve a private person in daily life. `work` and `tech` are not.
+- W2. Every idea gets `world`, `depth`, `near` and `bridges`.
+- W3. `depth` (0-100) measures how fully the idea is described: the length of `problem`, `solution`, `wow`, `value`, `mvp` and `extensions`. An idea with `depth` ≥ 60 is "detailed". The catalog has a "detail" filter, and the sort "המפורטים קודם".
+- W4. `near` holds the 4 closest ideas in meaning (cosine of the model vectors of section 10; without the model, the overlap of tags, technologies and se_areas). The idea page shows them as related ideas.
+- W5. `bridges` holds up to 3 close ideas from other worlds, each from a different world. The idea page shows them under "גשרים לעולמות אחרים", with the tags the two ideas share. The aim: a solution in one world often fits a problem of another world.
+- W6. `stats.json` holds `by_world` and `world_links`, the number of bridges from each world to each other world.
+
+## 12. Interface modes
+
+The reader chooses one of five interfaces in the mode bar under the header. The choice is kept in `localStorage` and opens again on the next visit; `?ux=<mode>` in the address sets it too. The theme of the chosen mode also colors the idea page and the map.
+
+| Mode | Address | Layout | Navigation and input | Density | Look |
+|---|---|---|---|---|---|
+| כרטסת (catalog) | `#/` | sidebar of filters, grid of cards | facets, tag cloud, search, sort | medium | paper, vermilion |
+| מדריך (guide) | `#/guide` | one centered column, one question per screen | answer buttons, then 6 recommendations with reasons | low | large type, cream, teal, round |
+| עולמות (worlds) | `#/worlds` | spatial map of the worlds beside a list | choose a world, open an idea, travel by its bridges; a trail keeps the path | spatial | night blue, amber |
+| חפיסה (deck) | `#/deck` | one idea fills the screen, with its full text | keep or skip: buttons, arrow keys, S, or a swipe | one idea at a time | heavy black frames, green |
+| טבלה (table) | `#/table` | dense sortable table | keyboard: j/k or arrows, Enter opens, Space expands; CSV and JSON download | high | grey, small type, blue |
+
+- U1. Every mode reads the same data and uses the same search (words and meaning). The header search box searches inside the current mode.
+- U2. "My list" (`localStorage`) is shared: an idea saved in the deck is saved on the idea page and in the guide too.
+- U3. Each mode works with the keyboard, at 390px and at 1440px, with no horizontal page scroll, and with reduced motion.
+- U4. A mode is a module in `site/js/ux/<mode>.js` with `mount(root, core)` that returns `{show(), query(text)}`. `site/js/core.js` holds the shared data. A new mode is one module, one entry in `MODES` and its theme in `css/modes.css`.
+
+## 13. Agents
+
+- AG1. `build.py` writes files for agents: `data/api/catalog.json`, `data/api/ideas/<id>.json` and `.md`, `data/ideas.jsonl` and `data/llms-full.txt`. `site/llms.txt` explains them. `#/agents` shows the same for people.
+- AG2. `mcp/server.py` is an MCP server (protocol 2025-06-18) with the Python standard library only. Transports: stdio, and Streamable HTTP with JSON replies (`--http PORT`, local origins only). Source: `site/data/` of the repository (it runs `build.py` when the files are missing) or the published site (`--source URL`). Tools: `search_ideas`, `get_idea`, `recommend_ideas`, `related_ideas`, `explore_world`, `list_facets`, `random_idea`. Resources: `ideas://catalog`, `ideas://idea/{id}`. Prompt: `choose_project`. With numpy and onnxruntime it also searches by meaning with the model of section 10.
+- AG3. The page exposes `window.ideasCatalog` for agents that drive a browser, and registers the same tools with WebMCP when `navigator.modelContext` exists.

@@ -1,0 +1,35 @@
+# כרטסת רעיונות (Project-idea catalog)
+
+> A Hebrew catalog of software project ideas for students who build with AI coding tools.
+> Each idea serves a real person (most of them an ordinary person in daily life, not a business),
+> fits one month of work or less, needs no special hardware, and comes with a first version,
+> extensions, real services to connect to and a drawn demo.
+
+All paths are relative to this file.
+
+## Read the catalog
+- [Catalog description](data/api/catalog.json): fields, content worlds, taxonomy, common tags, URL patterns
+- [All ideas, JSON Lines](data/ideas.jsonl): one full idea per line
+- [All ideas, one text file](data/llms-full.txt): every idea as Markdown
+- [One idea, JSON](data/api/ideas/grocery-price-compare.json): pattern `data/api/ideas/{id}.json`
+- [One idea, Markdown](data/api/ideas/grocery-price-compare.md): pattern `data/api/ideas/{id}.md`
+- [Compact index](data/index.json): short records used by the site's search
+
+## Fields
+`id, title, tagline, problem, solution, domain, se_areas, platform, tech, interests, size (S ≤ 1 week, M ≤ 2 weeks, L ≤ 1 month), level, team (1-4), mvp, wow, value, extensions, integrations, demo`
+plus computed: `tags`, `world` (content world), `depth` (0-100, how fully it is described; 60+ = detailed),
+`near` (closest ideas by meaning), `bridges` (close ideas from other content worlds).
+
+## Content worlds
+home (בית ומשפחה), money (כסף, זכויות ומדינה), care (בריאות, גיל ונגישות), community (קהילה, חסד ותקשורת),
+learning (לימוד וילדים), culture (מורשת, כתיבה ויצירה), outdoors (דרכים, טבע וסביבה), work (עבודה ועסקים), tech (טכנולוגיה ומדע).
+
+## Links you can build
+- Idea page: `#/idea/{id}`
+- Filtered catalog: `#/?q={text}&world={world}&detail=rich&size=S&level=beginner&tag={tag}`
+- Interfaces: `#/` (catalog), `#/guide`, `#/worlds`, `#/deck`, `#/table`; `?ux={mode}` sets the default
+
+## Tools
+- MCP server: `mcp/server.py` in the source repository (stdio, or `--http PORT`; `--source <this site URL>` reads this site).
+  Tools: search_ideas, get_idea, recommend_ideas, related_ideas, explore_world, list_facets, random_idea.
+- In the page: `window.ideasCatalog` (search, filter, get, bridges, related, open); WebMCP tools when `navigator.modelContext` exists.

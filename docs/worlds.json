@@ -1,0 +1,23 @@
+{
+  "_doc": "Content worlds: a human grouping of the taxonomy domains. Every domain belongs to one world. build.py uses this file for the world facet, the cross-world bridges and the worlds view. 'everyday' marks worlds whose ideas serve a private person in daily life.",
+  "worlds": [
+    {"key": "home", "he": "בית ומשפחה", "en": "Home and family", "everyday": true,
+     "domains": ["family-home", "food-cooking", "pets-animals", "real-estate-housing"]},
+    {"key": "money", "he": "כסף, זכויות ומדינה", "en": "Money, rights and the state", "everyday": true,
+     "domains": ["personal-finance", "legal-civic", "government-data"]},
+    {"key": "care", "he": "בריאות, גיל ונגישות", "en": "Health, age and access", "everyday": true,
+     "domains": ["health-habits", "elderly-care", "accessibility", "emergency-preparedness"]},
+    {"key": "community", "he": "קהילה, חסד ותקשורת", "en": "Community, kindness and communication", "everyday": true,
+     "domains": ["community-neighborhood", "nonprofit-volunteering", "communication", "events-scheduling"]},
+    {"key": "learning", "he": "לימוד וילדים", "en": "Learning and children", "everyday": true,
+     "domains": ["education", "kids-learning", "games-puzzles-educational", "math", "language-linguistics"]},
+    {"key": "culture", "he": "מורשת, כתיבה ויצירה", "en": "Heritage, writing and making", "everyday": true,
+     "domains": ["history-heritage", "writing-reading", "art-design-crafts", "data-journalism"]},
+    {"key": "outdoors", "he": "דרכים, טבע וסביבה", "en": "Roads, nature and environment", "everyday": true,
+     "domains": ["transport-mobility", "maps-geo", "travel-tourism", "environment-energy", "agriculture-gardening"]},
+    {"key": "work", "he": "עבודה ועסקים", "en": "Work and business", "everyday": false,
+     "domains": ["small-business", "workplace-hr", "retail-ecommerce", "logistics-supply", "productivity"]},
+    {"key": "tech", "he": "טכנולוגיה ומדע", "en": "Technology and science", "everyday": false,
+     "domains": ["developer-tools", "cybersecurity", "ai-tools", "science-lab"]}
+  ]
+}

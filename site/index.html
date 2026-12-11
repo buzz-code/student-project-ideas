@@ -9,6 +9,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='2' fill='%23fff' stroke='%231d1b16' stroke-width='2'/%3E%3Cpath d='M3 12h26' stroke='%23b5360f' stroke-width='2'/%3E%3Cpath d='M8 17h16M8 21h10' stroke='%231d1b16' stroke-width='1.6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/demo.css">
+  <link rel="stylesheet" href="css/modes.css">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="Guide for language models and agents">
+  <link rel="alternate" type="application/json" href="data/api/catalog.json" title="Catalog description for agents">
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן</a>
@@ -25,11 +28,15 @@
                placeholder="חיפוש: מפה, עזרה לקשישים, recycling…">
       </form>
       <nav class="header-nav" aria-label="ניווט ראשי">
-        <a href="#/" data-nav="catalog">קטלוג</a>
         <a href="#/map" data-nav="map">מפת הקטלוג</a>
+        <a href="#/agents" data-nav="agents">לסוכנים</a>
         <button type="button" class="btn btn-accent" id="surprise">רעיון אקראי</button>
       </nav>
     </div>
+    <nav class="mode-bar" aria-label="בחירת ממשק">
+      <span class="mode-bar-label" id="mode-label">ממשק:</span>
+      <ul class="mode-list" id="mode-list" aria-labelledby="mode-label"></ul>
+    </nav>
   </header>
 
   <main id="main" tabindex="-1">
@@ -59,6 +66,7 @@
                 <option value="easy">מהקל לקשה</option>
                 <option value="hard">מהקשה לקל</option>
                 <option value="team">צוות קטן קודם</option>
+                <option value="depth">המפורטים קודם</option>
               </select>
             </label>
             <div class="view-toggle" role="group" aria-label="תצוגה">
@@ -80,6 +88,8 @@
 
     <div id="view-idea" class="idea-view" hidden></div>
     <div id="view-map" class="map-view" hidden></div>
+    <div id="view-agents" class="map-view" hidden></div>
+    <div id="view-ux" class="ux-view" hidden></div>
   </main>
 
   <footer class="site-footer">

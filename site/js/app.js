@@ -1,6 +1,11 @@
 import { h, mountDemo, renderThumb } from './demo.js';
 import { normalize, tagKey, tokens, variants } from './text.js';
 import { AREAS, DOMAINS, FRAMES, LEVELS, PLATFORMS, SIZES, TEAMS, label } from './labels.js';
+import { core, MODES } from './core.js';
+
+const WORLDS = {};                             // world key -> Hebrew name, from index.json
+const DETAIL = { rich: 'מפורט', brief: 'תמציתי' };
+const RICH = 60;                               // detail score from which an idea counts as detailed
 
 const PAGE = 48;                               // cards added per step while scrolling
 const SIZE_RANK = { S: 0, M: 1, L: 2 };
@@ -10,7 +15,7 @@ const collator = new Intl.Collator('he');
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  catalog: $('view-catalog'), idea: $('view-idea'), map: $('view-map'),
+  catalog: $('view-catalog'), idea: $('view-idea'), map: $('view-map'), agents: $('view-agents'), ux: $('view-ux'),
   q: $('q'), form: $('search-form'), sort: $('sort'), grid: $('grid'), gridEnd: $('grid-end'),
   count: $('result-count'), chips: $('chips'), facets: $('facets'), empty: $('empty'),
   filters: $('filters'), filtersOpen: $('filters-open'), clear: $('clear-filters'),
@@ -24,6 +29,8 @@ const loose = (v) => String(v).trim().toLowerCase();
 // unless the reader switches state.tagMode to 'any'.
 const FACETS = [
   { key: 'tag', title: 'תגיות', get: (i) => i.tags || [], cloud: true, limit: 28, open: true },
+  { key: 'world', title: 'עולם תוכן', get: (i) => [i.w], labels: WORLDS, limit: 9, open: true },
+  { key: 'detail', title: 'רמת הפירוט', get: (i) => [i.d >= RICH ? 'rich' : 'brief'], labels: DETAIL, order: ['rich', 'brief'] },
   { key: 'domain', title: 'תחום', get: (i) => [i.domain], labels: DOMAINS, limit: 8 },
   { key: 'area', title: 'תחום בהנדסת תוכנה', get: (i) => i.se_areas, labels: AREAS, limit: 8 },
   { key: 'platform', title: 'פלטפורמה', get: (i) => [i.platform], labels: PLATFORMS, limit: 11 },
@@ -54,6 +61,7 @@ let rendered = 0;
 let catalogScroll = 0;
 let lastRoute = null;
 let demoPlayer = null;
+let routedOnce = false;
 
 /* ------------------------------------------------------------------ data */
 
@@ -121,6 +129,9 @@ function parseHash(hash) {
   const safe = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
   if (raw.startsWith('idea/')) return { name: 'idea', id: safe(raw.slice(5).split('?')[0]) };
   if (raw.startsWith('map')) return { name: 'map' };
+  if (raw.startsWith('agents')) return { name: 'agents' };
+  const mode = MODES.find((m) => m.key !== 'catalog' && (raw === m.key || raw.startsWith(`${m.key}?`) || raw.startsWith(`${m.key}/`)));
+  if (mode) return { name: 'ux', mode: mode.key, rest: raw.slice(mode.key.length) };
   const params = {};
   const query = raw.startsWith('?') ? raw.slice(1) : '';
   for (const pair of query.split('&')) {
@@ -159,6 +170,47 @@ function pushState() {
 
 /* ------------------------------------------------------------------ filtering */
 
+/** The search score of one idea, or -1 when it does not match. Sets i.sem when only the meaning matched. */
+function scoreIdea(i, words, close) {
+  i.sem = false;
+  if (!words.length) return 1;
+  let score = 0;
+  let all = true;
+  for (const alts of words) {
+    let best = 0;
+    for (const w of alts) {
+      if (i.nt.includes(w)) best = Math.max(best, 6);
+      else if (i.ng.includes(w)) best = Math.max(best, 3);
+      else if (i.s.includes(w)) best = Math.max(best, 1);
+    }
+    if (!best) { all = false; break; }
+    score += best;
+  }
+  // Blend: the word score (0.5 for any match, up to 1 for a title match) plus
+  // the closeness in meaning (0-1). See docs/SPEC.md, section 10.
+  score = all ? 0.5 + 0.5 * (score / (6 * words.length)) : 0;
+  if (close) {
+    if (!all && !close.pass.has(i.n)) return -1;
+    score += Math.max(0, Math.min(1, (close.scores[i.n] - 0.15) / 0.45));
+    i.sem = !all;
+  } else if (!all) return -1;
+  return score;
+}
+
+/** Search for the other interface modes: every idea that matches q, best first. */
+function searchIdeas(q) {
+  const words = tokens(q).map(variants);
+  if (!words.length) return ideas.slice();
+  requestSemantic(q);
+  const close = semanticMatches(q);
+  const out = [];
+  for (const i of ideas) {
+    const score = scoreIdea(i, words, close);
+    if (score >= 0) { i.score = score; out.push(i); }
+  }
+  return out.sort((a, b) => b.score - a.score || b.d - a.d);
+}
+
 function compute() {
   const words = tokens(state.q).map(variants);
   const active = FACETS.filter((f) => state.sel[f.key].size);
@@ -166,32 +218,8 @@ function compute() {
   const out = [];
   const close = words.length ? semanticMatches(state.q) : null;
   for (const i of ideas) {
-    let score = 1;
-    i.sem = false;
-    if (words.length) {
-      score = 0;
-      let all = true;
-      for (const alts of words) {
-        let best = 0;
-        for (const w of alts) {
-          if (i.nt.includes(w)) best = Math.max(best, 6);
-          else if (i.ng.includes(w)) best = Math.max(best, 3);
-          else if (i.s.includes(w)) best = Math.max(best, 1);
-        }
-        if (!best) { all = false; break; }
-        score += best;
-      }
-      // Blend: the word score (0.5 for any match, up to 1 for a title match) plus
-      // the closeness in meaning (0-1). So an idea without the words passes an
-      // idea with the words only when it is much closer in meaning. Without the
-      // model only the word score is left, and the order is the same as before.
-      score = all ? 0.5 + 0.5 * (score / (6 * words.length)) : 0;
-      if (close) {
-        if (!all && !close.pass.has(i.n)) continue;
-        score += Math.max(0, Math.min(1, (close.scores[i.n] - 0.15) / 0.45));
-        i.sem = !all;
-      } else if (!all) continue;
-    }
+    const score = scoreIdea(i, words, close);
+    if (score < 0) continue;
     // An idea that fails only facet F still counts for the options of F, so the
     // numbers beside each option say what the list becomes when that option is added.
     let failed = null;
@@ -215,13 +243,15 @@ function compute() {
   }
   sem.found = out.reduce((n, i) => n + (i.sem ? 1 : 0), 0);
   const by = {
-    mix: (a, b) => (words.length ? b.score - a.score : 0) || a.mix - b.mix,
+    // Without a query, the detailed ideas come first, each group in a stable mixed order.
+    mix: (a, b) => (words.length ? b.score - a.score : (b.d >= RICH) - (a.d >= RICH)) || a.mix - b.mix,
     title: (a, b) => collator.compare(a.title, b.title),
     short: (a, b) => SIZE_RANK[a.size] - SIZE_RANK[b.size] || a.mix - b.mix,
     long: (a, b) => SIZE_RANK[b.size] - SIZE_RANK[a.size] || a.mix - b.mix,
     easy: (a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.mix - b.mix,
     hard: (a, b) => LEVEL_RANK[b.level] - LEVEL_RANK[a.level] || a.mix - b.mix,
     team: (a, b) => a.team - b.team || a.mix - b.mix,
+    depth: (a, b) => b.d - a.d || a.mix - b.mix,
   };
   out.sort(by[state.sort] || by.mix);
   return { out, counts };
@@ -287,6 +317,7 @@ async function loadSemanticNow() {
     sem.api = await loadSemantic(sem.info, (percent) => { sem.percent = percent; renderSemStatus(); });
     setSemState('ready');
     if (state.q) requestSemantic(state.q);
+    core.events.dispatchEvent(new Event('semantic'));
   } catch (err) {
     // The catalog works without the model, so this is a warning and not an error.
     console.warn('semantic search is off:', err);
@@ -308,6 +339,7 @@ function requestSemantic(q) {
     if (sem.scores.size > 100) sem.scores.clear();
     sem.scores.set(q, scores);
     if (state.q === q) update({ keepUrl: true });
+    core.events.dispatchEvent(new Event('semantic'));
   }).catch((err) => { console.warn('semantic query failed:', err); });
 }
 
@@ -539,6 +571,8 @@ function section(title, ...body) {
 }
 
 function related(idea) {
+  const near = (byId.get(idea.id)?.r || []).map((id) => byId.get(id)).filter(Boolean);
+  if (near.length) return near;
   const tech = new Set(idea.tech.map(loose));
   const tags = new Set(idea.tags || []);
   return ideas.filter((o) => o.id !== idea.id).map((o) => {
@@ -552,7 +586,10 @@ function related(idea) {
 
 async function showIdea(id) {
   if (demoPlayer) { demoPlayer.destroy(); demoPlayer = null; }
-  const back = h('a', { class: 'back-link', href: stateToHash(), text: 'חזרה לקטלוג' });
+  const mode = currentMode();
+  const back = mode === 'catalog'
+    ? h('a', { class: 'back-link', href: stateToHash(), text: 'חזרה לקטלוג' })
+    : h('a', { class: 'back-link', href: `#/${mode}`, text: `חזרה ל${MODES.find((m) => m.key === mode).he}` });
   let idea = null;
   try { idea = (await fullById).get(id); } catch { /* handled below */ }
   if (parseHash(location.hash).id !== id) return;     // the reader moved on while the data loaded
@@ -585,6 +622,16 @@ async function showIdea(id) {
   const ul = (items) => h('ul', { class: 'plain-list' }, items.map((t) => h('li', { text: t })));
   const demoRoot = h('div', {});
   const similar = related(idea);
+  const record = byId.get(idea.id);
+  const bridges = (record?.b || []).map((id) => byId.get(id)).filter(Boolean);
+  const saveBtn = h('button', { type: 'button', class: 'btn save-btn' });
+  const paintSave = () => {
+    const on = core.shortlist.has(idea.id);
+    saveBtn.textContent = on ? 'שמור ברשימה שלי' : 'שמירה ברשימה שלי';
+    saveBtn.setAttribute('aria-pressed', String(on));
+  };
+  paintSave();
+  saveBtn.addEventListener('click', () => { core.shortlist.toggle(idea.id); paintSave(); });
   const frameName = label(FRAMES, idea.demo && idea.demo.frame);
   const ideaTags = idea.tags || idea.interests;
   const renamed = idea.interests.filter((t) => !ideaTags.includes(t.trim()));
@@ -596,6 +643,10 @@ async function showIdea(id) {
         h('p', { class: 'idea-id' }, h('span', { text: 'מספר קטלוגי ' }), h('code', { dir: 'ltr', text: idea.id })),
         h('h1', { tabindex: '-1', text: idea.title }),
         h('p', { class: 'idea-lead', text: idea.tagline }),
+        h('p', { class: 'idea-world' },
+          h('a', { class: 'tag-link', href: filterHash('world', record?.w || ''), text: `עולם: ${WORLDS[record?.w] || ''}` }),
+          h('span', { class: `detail-badge detail-${(record?.d || 0) >= RICH ? 'rich' : 'brief'}`, text: (record?.d || 0) >= RICH ? 'תיאור מפורט' : 'תיאור תמציתי' }),
+          saveBtn),
         facts),
       h('div', { class: 'idea-cols' },
         h('div', { class: 'idea-text' },
@@ -617,6 +668,18 @@ async function showIdea(id) {
           h('h2', { text: `הדגמה · ${frameName}` }),
           demoRoot,
           h('p', { class: 'muted demo-note', text: 'ההדגמה היא שרטוט של המסכים, לא תוכנה עובדת.' }))),
+      bridges.length ? h('section', { class: 'idea-related idea-bridges' },
+        h('h2', { text: 'גשרים לעולמות אחרים' }),
+        h('p', { class: 'muted', text: 'רעיונות מעולמות תוכן אחרים שקרובים לרעיון הזה במשמעות. לפעמים הפתרון של עולם אחד מתאים בדיוק לבעיה של עולם אחר.' }),
+        h('ul', { class: 'related-list' }, bridges.map((o) => {
+          const shared = (o.tags || []).filter((t) => (record.tags || []).includes(t)).slice(0, 3);
+          return h('li', {},
+            h('a', { href: `#/idea/${encodeURIComponent(o.id)}` },
+              h('span', { class: 'related-world', text: WORLDS[o.w] }),
+              h('span', { class: 'related-title', text: o.title }),
+              h('span', { class: 'related-tagline', text: o.tagline }),
+              h('span', { class: 'related-meta', text: shared.length ? `במשותף: ${shared.join(', ')}` : `${label(DOMAINS, o.domain)} · ${label(SIZES, o.size)}` })));
+        }))) : null,
       similar.length ? h('section', { class: 'idea-related' },
         h('h2', { text: 'רעיונות קרובים' }),
         h('ul', { class: 'related-list' }, similar.map((o) => h('li', {},
@@ -703,13 +766,119 @@ function showView(name) {
   els.catalog.hidden = name !== 'catalog';
   els.idea.hidden = name !== 'idea';
   els.map.hidden = name !== 'map';
+  els.agents.hidden = name !== 'agents';
+  els.ux.hidden = name !== 'ux';
   document.querySelectorAll('[data-nav]').forEach((a) => {
     if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 }
 
+/* ------------------------------------------------------------------ interface modes */
+
+const MODE_KEY = 'ideas-ux';
+const mounted = new Map();                     // mode key -> {root, api}
+
+function currentMode() {
+  const m = document.documentElement.dataset.ux;
+  return MODES.some((x) => x.key === m) ? m : 'catalog';
+}
+
+/** Remember and show the mode: the page colors, type and density follow it (css/modes.css). */
+function setMode(key) {
+  document.documentElement.dataset.ux = key;
+  try { localStorage.setItem(MODE_KEY, key); } catch { /* private mode */ }
+  document.querySelectorAll('#mode-list a').forEach((a) => {
+    if (a.dataset.mode === key) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+}
+
+function storedMode() {
+  const fromQuery = new URLSearchParams(location.search).get('ux');
+  if (MODES.some((m) => m.key === fromQuery)) return fromQuery;
+  try { const m = localStorage.getItem(MODE_KEY); if (MODES.some((x) => x.key === m)) return m; } catch { /* none */ }
+  return 'catalog';
+}
+
+function buildModeBar() {
+  $('mode-list').replaceChildren(...MODES.map((m) => h('li', {},
+    h('a', { href: m.key === 'catalog' ? '#/' : `#/${m.key}`, 'data-mode': m.key, title: m.hint },
+      h('span', { class: 'mode-name', text: m.he }), h('span', { class: 'mode-hint', text: m.hint })))));
+}
+
+async function showMode(key, rest) {
+  for (const [k, m] of mounted) m.root.hidden = k !== key;
+  let m = mounted.get(key);
+  if (!m) {
+    const root = h('div', { class: `ux-root ux-${key}` });
+    els.ux.append(root);
+    m = { root, api: null };
+    mounted.set(key, m);
+    try {
+      const mod = await import(`./ux/${key}.js`);
+      m.api = mod.mount(root, core) || {};
+    } catch (err) {
+      console.error(err);
+      root.replaceChildren(h('p', { class: 'empty', text: 'לא ניתן לטעון את הממשק הזה.' }));
+      return;
+    }
+  }
+  if (m.api && m.api.show) m.api.show(rest || '');
+  document.title = `${MODES.find((x) => x.key === key).he} · כרטסת רעיונות`;
+}
+
+/* ------------------------------------------------------------------ page for agents */
+
+function showAgents() {
+  const base = new URL('.', location.href).href;
+  const code = (t) => h('pre', { class: 'agent-code', dir: 'ltr' }, h('code', { text: t }));
+  els.agents.replaceChildren(
+    h('header', { class: 'map-head' },
+      h('h1', { tabindex: '-1', text: 'הקטלוג לסוכנים ולמודלי שפה' }),
+      h('p', { class: 'idea-lead', text: 'כל מה שהאתר מציג זמין גם כקבצים קבועים שסוכן יכול לקרוא, וגם דרך שרת MCP שרץ מקומית.' })),
+    h('section', { class: 'idea-section' }, h('h2', { text: 'שרת MCP' }),
+      h('p', { text: 'השרת נמצא במאגר בקובץ mcp/server.py. הוא כתוב ב-Python בלי חבילות חיצוניות, קורא את הקטלוג מהמאגר או מכתובת האתר, ומציע כלים לחיפוש (גם לפי משמעות, כשהחבילות numpy ו-onnxruntime מותקנות), לסינון, להמלצה לפי פרופיל, לרעיונות קרובים ולגשרים בין עולמות.' }),
+      code(`{
+  "mcpServers": {
+    "project-ideas": {
+      "command": "python3",
+      "args": ["mcp/server.py"]
+    }
+  }
+}`),
+      h('p', { text: 'בלי עותק של המאגר, השרת יכול לקרוא את הקטלוג מהאתר עצמו:' }),
+      code(`python3 mcp/server.py --source ${base}`),
+      h('p', { text: 'וכשרת HTTP (MCP Streamable HTTP, תשובות JSON):' }),
+      code('python3 mcp/server.py --http 8765')),
+    h('section', { class: 'idea-section' }, h('h2', { text: 'קבצים קבועים' }),
+      h('ul', { class: 'plain-list' }, [
+        ['llms.txt', 'הסבר קצר למודלי שפה: מה יש כאן ואיך לקרוא'],
+        ['data/llms-full.txt', 'כל הרעיונות בקובץ טקסט אחד'],
+        ['data/ideas.jsonl', 'כל הרעיונות, רעיון בשורה'],
+        ['data/api/catalog.json', 'תיאור הקטלוג: שדות, עולמות, תגיות וקישורים'],
+        ['data/api/ideas/{id}.json', 'רעיון אחד במלואו, עם רעיונות קרובים וגשרים'],
+        ['data/api/ideas/{id}.md', 'רעיון אחד ב-Markdown'],
+      ].map(([path, text]) => h('li', {}, h('a', { href: path.replace('{id}', 'grocery-price-compare'), dir: 'ltr', text: path }), h('span', { text: ` · ${text}` }))))),
+    h('section', { class: 'idea-section' }, h('h2', { text: 'קישורים שסוכן יכול לבנות' }),
+      code(`${base}#/?q=עזרה לקשישים
+${base}#/?world=home&detail=rich&size=S
+${base}#/idea/{id}
+${base}?ux=table#/table`)),
+    h('section', { class: 'idea-section' }, h('h2', { text: 'בתוך הדפדפן' }),
+      h('p', { text: 'סוכן שמפעיל דפדפן יכול לקרוא ל-window.ideasCatalog: search(text), get(id), filter({world, size, level, tag}), bridges(id). כשהדפדפן תומך ב-WebMCP (navigator.modelContext), הדף רושם את אותם כלים גם שם.' })));
+  document.title = 'לסוכנים · כרטסת רעיונות';
+}
+
 async function route() {
-  const r = parseHash(location.hash);
+  let r = parseHash(location.hash);
+  // An empty address opens the interface the reader chose last time.
+  if (r.name === 'catalog' && (!location.hash || location.hash === '#' || location.hash === '#/') && !routedOnce && storedMode() !== 'catalog') {
+    routedOnce = true;
+    history.replaceState(null, '', `#/${storedMode()}`);
+    r = parseHash(location.hash);
+  }
+  routedOnce = true;
+  if (r.name === 'catalog') setMode('catalog');
+  else if (r.name === 'ux') setMode(r.mode);
   const wasCatalog = !els.catalog.hidden;
   if (wasCatalog && r.name !== 'catalog') catalogScroll = window.scrollY;
   closeFilters();
@@ -730,10 +899,12 @@ async function route() {
     window.scrollTo(0, wasCatalog || changed ? 0 : catalogScroll);
     return;
   }
+  if (demoPlayer && r.name !== 'idea') { demoPlayer.destroy(); demoPlayer = null; }
   showView(r.name);
   window.scrollTo(0, 0);
-  if (r.name === 'idea') await showIdea(r.id); else await showMap();
-  const heading = (r.name === 'idea' ? els.idea : els.map).querySelector('h1');
+  if (r.name === 'ux') { await showMode(r.mode, r.rest); return; }
+  if (r.name === 'idea') await showIdea(r.id); else if (r.name === 'agents') showAgents(); else await showMap();
+  const heading = (r.name === 'idea' ? els.idea : r.name === 'agents' ? els.agents : els.map).querySelector('h1');
   if (heading) heading.focus({ preventScroll: true });
 }
 
@@ -754,6 +925,43 @@ function closeFilters() {
   els.filtersOpen.focus();
 }
 
+/* ------------------------------------------------------------------ for agents in the browser */
+
+function exposeForAgents() {
+  const brief = (i) => ({ id: i.id, title: i.title, tagline: i.tagline, world: i.w, domain: i.domain, size: i.size,
+    level: i.level, team: i.team, platform: i.platform, tags: i.tags, detail: i.d, url: `#/idea/${i.id}` });
+  const api = {
+    version: 1,
+    count: () => ideas.length,
+    worlds: () => core.worlds.map((w) => ({ key: w.key, he: w.he, en: w.en, everyday: w.everyday })),
+    search: (text, limit = 20) => searchIdeas(String(text || '')).slice(0, limit).map(brief),
+    filter: (f = {}, limit = 50) => ideas.filter((i) => (!f.world || i.w === f.world) && (!f.size || i.size === f.size)
+      && (!f.level || i.level === f.level) && (!f.domain || i.domain === f.domain)
+      && (!f.tag || (i.tags || []).includes(f.tag)) && (!f.minDetail || i.d >= f.minDetail)).slice(0, limit).map(brief),
+    get: async (id) => (await fullById).get(id) || null,
+    bridges: (id) => (byId.get(id)?.b || []).map((b) => brief(byId.get(b))),
+    related: (id) => (byId.get(id)?.r || []).map((b) => brief(byId.get(b))),
+    open: (id) => { location.hash = `#/idea/${encodeURIComponent(id)}`; },
+  };
+  window.ideasCatalog = api;
+  // WebMCP: a browser that offers navigator.modelContext lets an agent call these tools directly.
+  const mc = navigator.modelContext;
+  if (mc && typeof mc.provideContext === 'function') {
+    const tool = (name, description, properties, run) => ({ name, description,
+      inputSchema: { type: 'object', properties }, async execute(args) {
+        return { content: [{ type: 'text', text: JSON.stringify(await run(args || {})) }] };
+      } });
+    try {
+      mc.provideContext({ tools: [
+        tool('search_ideas', 'Search the Hebrew project-idea catalog by words and meaning.', { text: { type: 'string' }, limit: { type: 'number' } }, (a) => api.search(a.text, a.limit)),
+        tool('filter_ideas', 'Filter ideas by world, size (S/M/L), level, domain, tag or minimum detail.', { world: { type: 'string' }, size: { type: 'string' }, level: { type: 'string' }, domain: { type: 'string' }, tag: { type: 'string' }, minDetail: { type: 'number' } }, (a) => api.filter(a)),
+        tool('get_idea', 'Get one idea in full by id.', { id: { type: 'string' } }, (a) => api.get(a.id)),
+        tool('idea_bridges', 'Ideas from other content worlds that are close to this idea.', { id: { type: 'string' } }, (a) => api.bridges(a.id)),
+      ] });
+    } catch (err) { console.warn('WebMCP registration failed:', err); }
+  }
+}
+
 /* ------------------------------------------------------------------ start */
 
 function bind() {
@@ -762,14 +970,16 @@ function bind() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       state.q = els.q.value.trim();
-      if (els.catalog.hidden) location.hash = stateToHash(); else update();
+      if (!els.ux.hidden && mounted.get(currentMode())?.api?.query) mounted.get(currentMode()).api.query(state.q);
+      else if (els.catalog.hidden) location.hash = stateToHash(); else update();
     }, 140);
   });
   els.form.addEventListener('submit', (e) => {
     e.preventDefault();
     clearTimeout(timer);
     state.q = els.q.value.trim();
-    if (els.catalog.hidden) location.hash = stateToHash(); else update();
+    if (!els.ux.hidden && mounted.get(currentMode())?.api?.query) mounted.get(currentMode()).api.query(state.q);
+    else if (els.catalog.hidden) location.hash = stateToHash(); else update();
     els.q.blur();
   });
   els.sort.addEventListener('change', () => { state.sort = els.sort.value; update(); });
@@ -799,11 +1009,15 @@ function bind() {
 }
 
 async function start() {
+  buildModeBar();
+  setMode(storedMode());
   bind();
   try {
     const index = await getJSON('data/index.json');
     ideas = index.ideas;
     tagAlias = index.tag_alias || {};
+    core.worlds = index.worlds || [];
+    for (const w of core.worlds) { WORLDS[w.key] = w.he; core.worldName[w.key] = w.he; }
     if (index.semantic && index.semantic.count === ideas.length && typeof Worker === 'function') {
       sem.info = index.semantic;
       sem.megabytes = Math.round((index.semantic.download_bytes || 50e6) / 1e6);
@@ -826,6 +1040,8 @@ async function start() {
   statsPromise.catch(() => {});
   els.brandCount.textContent = `${nf.format(ideas.length)} רעיונות לפרויקטים בתוכנה`;
   buildFacets();
+  Object.assign(core, { ideas, byId, full: fullById, stats: statsPromise, search: searchIdeas });
+  exposeForAgents();
 
   const r = parseHash(location.hash);
   if (r.name === 'catalog') {
