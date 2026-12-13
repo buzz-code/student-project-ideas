@@ -1,0 +1,11 @@
+import { DatabaseSync } from 'node:sqlite';
+import w from './worker.mjs';
+const sql = new DatabaseSync('t.db');
+const stmt = (q) => { let a=[]; const o={ bind:(...x)=>{a=x;return o}, run: async()=>sql.prepare(q).run(...a), first: async()=>sql.prepare(q).get(...a)??null, all: async()=>({results:sql.prepare(q).all(...a)}), _exec:()=>sql.prepare(q).run(...a)}; return o; };
+const env = { DB: { prepare: stmt, batch: async (l)=>{ for (const s of l) s._exec(); } } };
+const ctx = { waitUntil: p => p };
+const q = process.argv[2] || '';
+const t=Date.now();
+const r = await w.fetch(new Request('http://x/?ApiPhone=0500000000&'+q), env, ctx);
+console.log(((Date.now()-t)/1000).toFixed(1)+'s');
+console.log((await r.text()).split('.t-').join('\n  '));
