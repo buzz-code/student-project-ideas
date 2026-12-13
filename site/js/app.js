@@ -584,12 +584,37 @@ function related(idea) {
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.o.mix - b.o.mix).slice(0, 4).map((x) => x.o);
 }
 
+/** A small line icon (inline SVG, drawn with currentColor). */
+const ICONS = {
+  back: 'M5 12h14M13 6l6 6-6 6',
+  prev: 'M5 12h14M13 6l6 6-6 6',
+  next: 'M19 12H5M11 6l-6 6 6 6',
+  save: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z',
+  arrow: 'M19 12H5M11 6l-6 6 6 6',
+  plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4',
+  file: 'M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4zM14 3v4h4M9 13h6M9 17h4',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  browser: 'M3 5h18v14H3zM3 9h18M6.5 7h.01M9 7h.01',
+};
+function icon(name, cls = '') {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  if (cls) svg.setAttribute('class', cls);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
 async function showIdea(id) {
   if (demoPlayer) { demoPlayer.destroy(); demoPlayer = null; }
   const mode = currentMode();
   const back = mode === 'catalog'
-    ? h('a', { class: 'back-link', href: stateToHash(), text: 'חזרה לקטלוג' })
-    : h('a', { class: 'back-link', href: `#/${mode}`, text: `חזרה ל${MODES.find((m) => m.key === mode).he}` });
+    ? h('a', { class: 'back-link nav-pill', href: stateToHash() }, icon('back'), h('span', { text: 'חזרה לקטלוג' }))
+    : h('a', { class: 'back-link nav-pill', href: `#/${mode}` }, icon('back'), h('span', { text: `חזרה ל${MODES.find((m) => m.key === mode).he}` }));
   let idea = null;
   try { idea = (await fullById).get(id); } catch { /* handled below */ }
   if (parseHash(location.hash).id !== id) return;     // the reader moved on while the data loaded
@@ -605,9 +630,9 @@ async function showIdea(id) {
   const prev = at > 0 ? results[at - 1] : null;
   const next = at >= 0 && at < results.length - 1 ? results[at + 1] : null;
   const pager = h('div', { class: 'pager' },
-    prev ? h('a', { href: `#/idea/${encodeURIComponent(prev.id)}`, rel: 'prev', text: 'הרעיון הקודם' }) : null,
+    prev ? h('a', { class: 'nav-pill', href: `#/idea/${encodeURIComponent(prev.id)}`, rel: 'prev', title: prev.title }, icon('prev'), h('span', { text: 'הקודם' })) : null,
     at >= 0 ? h('span', { class: 'pager-pos', text: `${nf.format(at + 1)} מתוך ${nf.format(results.length)}` }) : null,
-    next ? h('a', { href: `#/idea/${encodeURIComponent(next.id)}`, rel: 'next', text: 'הרעיון הבא' }) : null);
+    next ? h('a', { class: 'nav-pill', href: `#/idea/${encodeURIComponent(next.id)}`, rel: 'next', title: next.title }, h('span', { text: 'הבא' }), icon('next')) : null);
 
   const fact = (term, ...value) => h('div', { class: 'fact' }, h('dt', { text: term }), h('dd', {}, ...value));
   const facts = h('dl', { class: 'facts' },
@@ -619,15 +644,16 @@ async function showIdea(id) {
     fact('תחומי תוכנה', ...idea.se_areas.map((a) => chipLink(label(AREAS, a), 'area', a))),
     fact('חומרה', h('span', { text: idea.hardware === 'none' ? 'מחשב או טלפון רגיל, בלי ציוד נוסף' : String(idea.hardware) })));
 
-  const ul = (items) => h('ul', { class: 'plain-list' }, items.map((t) => h('li', { text: t })));
+  const ul = (items, cls = '') => h('ul', { class: `plain-list ${cls}`.trim() }, items.map((t) => h('li', { text: t })));
   const demoRoot = h('div', {});
   const similar = related(idea);
   const record = byId.get(idea.id);
   const bridges = (record?.b || []).map((id) => byId.get(id)).filter(Boolean);
-  const saveBtn = h('button', { type: 'button', class: 'btn save-btn' });
+  const saveLabel = h('span');
+  const saveBtn = h('button', { type: 'button', class: 'btn save-btn' }, icon('save'), saveLabel);
   const paintSave = () => {
     const on = core.shortlist.has(idea.id);
-    saveBtn.textContent = on ? 'שמור ברשימה שלי' : 'שמירה ברשימה שלי';
+    saveLabel.textContent = on ? 'שמור ברשימה שלי' : 'שמירה ברשימה שלי';
     saveBtn.setAttribute('aria-pressed', String(on));
   };
   paintSave();
@@ -635,58 +661,58 @@ async function showIdea(id) {
   const frameName = label(FRAMES, idea.demo && idea.demo.frame);
   const ideaTags = idea.tags || idea.interests;
   const renamed = idea.interests.filter((t) => !ideaTags.includes(t.trim()));
+  const rich = (record?.d || 0) >= RICH;
+  const relatedCard = (o, meta, world) => h('li', {},
+    h('a', { href: `#/idea/${encodeURIComponent(o.id)}` },
+      world ? h('span', { class: 'related-world', text: world }) : null,
+      h('span', { class: 'related-title', text: o.title }),
+      h('span', { class: 'related-tagline', text: o.tagline }),
+      h('span', { class: 'related-meta', text: meta })));
 
   els.idea.replaceChildren(
-    h('div', { class: 'idea-nav' }, back, pager),
+    h('nav', { class: 'idea-nav', 'aria-label': 'ניווט בין רעיונות' }, back, pager),
     h('article', { class: 'idea' },
-      h('header', { class: 'idea-head' },
-        h('p', { class: 'idea-id' }, h('span', { text: 'מספר קטלוגי ' }), h('code', { dir: 'ltr', text: idea.id })),
-        h('h1', { tabindex: '-1', text: idea.title }),
-        h('p', { class: 'idea-lead', text: idea.tagline }),
-        h('p', { class: 'idea-world' },
-          h('a', { class: 'tag-link', href: filterHash('world', record?.w || ''), text: `עולם: ${WORLDS[record?.w] || ''}` }),
-          h('span', { class: `detail-badge detail-${(record?.d || 0) >= RICH ? 'rich' : 'brief'}`, text: (record?.d || 0) >= RICH ? 'תיאור מפורט' : 'תיאור תמציתי' }),
-          saveBtn),
-        facts),
+      h('header', { class: 'idea-hero' },
+        h('div', { class: 'idea-head' },
+          h('p', { class: 'idea-eyebrow idea-world' },
+            h('a', { class: 'world-link', href: filterHash('world', record?.w || ''), text: `עולם ${WORLDS[record?.w] || ''}` }),
+            h('span', { class: `detail-badge detail-${rich ? 'rich' : 'brief'}`, text: rich ? 'תיאור מפורט' : 'תיאור תמציתי' })),
+          h('h1', { tabindex: '-1', text: idea.title }),
+          h('p', { class: 'idea-lead', text: idea.tagline }),
+          h('div', { class: 'idea-actions' }, saveBtn)),
+        h('aside', { class: 'index-card', 'aria-label': 'כרטיס קטלוגי' },
+          h('p', { class: 'index-card-head idea-id' }, h('span', { text: 'כרטיס קטלוגי' }), h('code', { dir: 'ltr', text: idea.id })),
+          facts)),
       h('div', { class: 'idea-cols' },
         h('div', { class: 'idea-text' },
           section('הבעיה', h('p', { text: idea.problem })),
           section('מה התוכנה עושה', h('p', { text: idea.solution })),
-          section('הגרסה הראשונה', ul(idea.mvp)),
-          section('מה מעניין כאן', h('p', { text: idea.wow })),
+          section('הגרסה הראשונה', ul(idea.mvp, 'list-mvp')),
+          h('section', { class: 'idea-section idea-wow' }, h('h2', { text: 'מה מעניין כאן' }), h('blockquote', {}, h('p', { text: idea.wow }))),
           section('למי זה עוזר', h('p', { text: idea.value })),
-          section('איך אפשר להמשיך', ul(idea.extensions)),
+          section('איך אפשר להמשיך', ul(idea.extensions, 'list-next')),
           section('חיבורים לשירותים קיימים', idea.integrations.length
             ? h('ul', { class: 'tag-row' }, idea.integrations.map((t) => h('li', { class: 'tag-plain', dir: 'auto', text: t })))
             : h('p', { class: 'muted', text: 'הרעיון עומד בפני עצמו ואינו תלוי בשירות חיצוני.' })),
           section('טכנולוגיות', h('ul', { class: 'tag-row' },
-            idea.tech.map((t) => h('li', {}, chipLink(t, 'tech', loose(t)))))),
+            idea.tech.map((t) => h('li', {}, h('a', { class: 'tag-link tag-tech', dir: 'auto', href: filterHash('tech', loose(t)), text: t }))))),
           section('תגיות', h('ul', { class: 'tag-row' },
             ideaTags.map((t) => h('li', {}, chipLink(t, 'tag', t)))),
             renamed.length ? h('p', { class: 'muted tag-note', text: `תחומי העניין כפי שנכתבו ברעיון: ${idea.interests.join(', ')}` }) : null)),
         h('aside', { class: 'idea-demo', 'aria-label': 'הדגמה' },
-          h('h2', { text: `הדגמה · ${frameName}` }),
+          h('h2', {}, h('span', { text: 'הדגמה' }), h('span', { text: frameName })),
           demoRoot,
           h('p', { class: 'muted demo-note', text: 'ההדגמה היא שרטוט של המסכים, לא תוכנה עובדת.' }))),
       bridges.length ? h('section', { class: 'idea-related idea-bridges' },
         h('h2', { text: 'גשרים לעולמות אחרים' }),
-        h('p', { class: 'muted', text: 'רעיונות מעולמות תוכן אחרים שקרובים לרעיון הזה במשמעות. לפעמים הפתרון של עולם אחד מתאים בדיוק לבעיה של עולם אחר.' }),
+        h('p', { text: 'רעיונות מעולמות תוכן אחרים שקרובים לרעיון הזה במשמעות. לפעמים הפתרון של עולם אחד מתאים בדיוק לבעיה של עולם אחר.' }),
         h('ul', { class: 'related-list' }, bridges.map((o) => {
           const shared = (o.tags || []).filter((t) => (record.tags || []).includes(t)).slice(0, 3);
-          return h('li', {},
-            h('a', { href: `#/idea/${encodeURIComponent(o.id)}` },
-              h('span', { class: 'related-world', text: WORLDS[o.w] }),
-              h('span', { class: 'related-title', text: o.title }),
-              h('span', { class: 'related-tagline', text: o.tagline }),
-              h('span', { class: 'related-meta', text: shared.length ? `במשותף: ${shared.join(', ')}` : `${label(DOMAINS, o.domain)} · ${label(SIZES, o.size)}` })));
+          return relatedCard(o, shared.length ? `במשותף: ${shared.join(', ')}` : `${label(DOMAINS, o.domain)} · ${label(SIZES, o.size)}`, WORLDS[o.w]);
         }))) : null,
       similar.length ? h('section', { class: 'idea-related' },
         h('h2', { text: 'רעיונות קרובים' }),
-        h('ul', { class: 'related-list' }, similar.map((o) => h('li', {},
-          h('a', { href: `#/idea/${encodeURIComponent(o.id)}` },
-            h('span', { class: 'related-title', text: o.title }),
-            h('span', { class: 'related-tagline', text: o.tagline }),
-            h('span', { class: 'related-meta', text: `${label(DOMAINS, o.domain)} · ${label(SIZES, o.size)}` })))))) : null));
+        h('ul', { class: 'related-list' }, similar.map((o) => relatedCard(o, `${label(DOMAINS, o.domain)} · ${label(SIZES, o.size)}`)))) : null));
 
   demoPlayer = mountDemo(demoRoot, idea.demo);
   document.title = `${idea.title} · כרטסת רעיונות`;
@@ -694,7 +720,7 @@ async function showIdea(id) {
 
 /* ------------------------------------------------------------------ map of the catalog */
 
-const HEAT = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'];
+const HEAT = ['#f7e4d6', '#eebf9f', '#dc8a62', '#b03d1c', '#6f230d'];
 
 async function showMap() {
   let stats;
@@ -737,6 +763,7 @@ async function showMap() {
   const filled = stats.matrix.flat().filter(Boolean).length;
   els.map.replaceChildren(
     h('header', { class: 'map-head' },
+      h('p', { class: 'eyebrow', text: 'מבט על' }),
       h('h1', { tabindex: '-1', text: 'מפת הקטלוג' }),
       h('p', { class: 'idea-lead', text: `${nf.format(stats.total)} רעיונות ב-${domains.length} תחומים. ${nf.format(filled)} מתוך ${nf.format(domains.length * areas.length)} הצירופים של תחום ותחום תוכנה כבר מכילים רעיון.` })),
     h('div', { class: 'dist-grid' },
@@ -830,41 +857,68 @@ async function showMode(key, rest) {
 
 function showAgents() {
   const base = new URL('.', location.href).href;
-  const code = (t) => h('pre', { class: 'agent-code', dir: 'ltr' }, h('code', { text: t }));
+  const code = (t, lang) => {
+    const copy = h('button', { type: 'button', class: 'code-copy', text: 'העתקה' });
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(t); copy.textContent = 'הועתק'; } catch { copy.textContent = 'לא הועתק'; }
+      setTimeout(() => { copy.textContent = 'העתקה'; }, 1600);
+    });
+    return h('div', { class: 'code-block' },
+      h('div', { class: 'code-head', dir: 'ltr' }, h('span', { class: 'code-lang', text: lang }), copy),
+      h('pre', { class: 'agent-code', dir: 'ltr' }, h('code', { text: t })));
+  };
+  const panel = (iconName, title, wide, ...body) => h('section', { class: `agent-panel${wide ? ' is-wide' : ''}` },
+    h('div', { class: 'agent-panel-head' }, h('span', { class: 'agent-icon' }, icon(iconName)), h('h2', { text: title })), ...body);
+  const step = (labelText, ...body) => h('div', { class: 'agent-step' }, h('p', { class: 'agent-step-label', text: labelText }), ...body);
   els.agents.replaceChildren(
-    h('header', { class: 'map-head' },
+    h('header', { class: 'page-hero' },
+      h('p', { class: 'eyebrow', text: 'לסוכנים ולמפתחים' }),
       h('h1', { tabindex: '-1', text: 'הקטלוג לסוכנים ולמודלי שפה' }),
       h('p', { class: 'idea-lead', text: 'כל מה שהאתר מציג זמין גם כקבצים קבועים שסוכן יכול לקרוא, וגם דרך שרת MCP שרץ מקומית.' })),
-    h('section', { class: 'idea-section' }, h('h2', { text: 'שרת MCP' }),
-      h('p', { text: 'השרת נמצא במאגר בקובץ mcp/server.py. הוא כתוב ב-Python בלי חבילות חיצוניות, קורא את הקטלוג מהמאגר או מכתובת האתר, ומציע כלים לחיפוש (גם לפי משמעות, כשהחבילות numpy ו-onnxruntime מותקנות), לסינון, להמלצה לפי פרופיל, לרעיונות קרובים ולגשרים בין עולמות.' }),
-      code(`{
+    h('div', { class: 'agents-grid' },
+      panel('plug', 'שרת MCP', true,
+        h('p', {}, 'השרת נמצא במאגר בקובץ ', h('code', { dir: 'ltr', text: 'mcp/server.py' }),
+          '. הוא כתוב ב-Python בלי חבילות חיצוניות, קורא את הקטלוג מהמאגר או מכתובת האתר, ומציע כלים לחיפוש (גם לפי משמעות, כשהחבילות numpy ו-onnxruntime מותקנות), לסינון, להמלצה לפי פרופיל, לרעיונות קרובים ולגשרים בין עולמות.'),
+        h('div', { class: 'agent-cols' },
+          step('הגדרה בלקוח MCP', code(`{
   "mcpServers": {
     "project-ideas": {
       "command": "python3",
       "args": ["mcp/server.py"]
     }
   }
-}`),
-      h('p', { text: 'בלי עותק של המאגר, השרת יכול לקרוא את הקטלוג מהאתר עצמו:' }),
-      code(`python3 mcp/server.py --source ${base}`),
-      h('p', { text: 'וכשרת HTTP (MCP Streamable HTTP, תשובות JSON):' }),
-      code('python3 mcp/server.py --http 8765')),
-    h('section', { class: 'idea-section' }, h('h2', { text: 'קבצים קבועים' }),
-      h('ul', { class: 'plain-list' }, [
-        ['llms.txt', 'הסבר קצר למודלי שפה: מה יש כאן ואיך לקרוא'],
-        ['data/llms-full.txt', 'כל הרעיונות בקובץ טקסט אחד'],
-        ['data/ideas.jsonl', 'כל הרעיונות, רעיון בשורה'],
-        ['data/api/catalog.json', 'תיאור הקטלוג: שדות, עולמות, תגיות וקישורים'],
-        ['data/api/ideas/{id}.json', 'רעיון אחד במלואו, עם רעיונות קרובים וגשרים'],
-        ['data/api/ideas/{id}.md', 'רעיון אחד ב-Markdown'],
-      ].map(([path, text]) => h('li', {}, h('a', { href: path.replace('{id}', 'grocery-price-compare'), dir: 'ltr', text: path }), h('span', { text: ` · ${text}` }))))),
-    h('section', { class: 'idea-section' }, h('h2', { text: 'קישורים שסוכן יכול לבנות' }),
-      code(`${base}#/?q=עזרה לקשישים
+}`, 'json')),
+          step('בלי עותק של המאגר, קריאה מהאתר', code(`python3 mcp/server.py \\
+  --source ${base}`, 'shell')),
+          step('כשרת HTTP (Streamable HTTP, JSON)', code('python3 mcp/server.py --http 8765', 'shell')))),
+      panel('file', 'קבצים קבועים', false,
+        h('div', { class: 'file-list' }, [
+          ['llms.txt', 'הסבר קצר למודלי שפה: מה יש כאן ואיך לקרוא'],
+          ['data/llms-full.txt', 'כל הרעיונות בקובץ טקסט אחד'],
+          ['data/ideas.jsonl', 'כל הרעיונות, רעיון בשורה'],
+          ['data/api/catalog.json', 'תיאור הקטלוג: שדות, עולמות, תגיות וקישורים'],
+          ['data/api/ideas/{id}.json', 'רעיון אחד במלואו, עם רעיונות קרובים וגשרים'],
+          ['data/api/ideas/{id}.md', 'רעיון אחד ב-Markdown'],
+        ].map(([path, text]) => h('a', { class: 'file-row', href: path.replace('{id}', 'grocery-price-compare') },
+          h('span', { class: 'file-path', dir: 'ltr', text: path }), h('span', { class: 'file-desc', text: text }), icon('arrow', 'file-arrow'))))),
+      panel('link', 'קישורים שסוכן יכול לבנות', false,
+        h('p', { text: 'כל מצב באתר הוא כתובת. חיפוש, סינון, רעיון בודד וממשק מסוים נפתחים ישירות מהקישור.' }),
+        code(`${base}#/?q=עזרה לקשישים
 ${base}#/?world=home&detail=rich&size=S
 ${base}#/idea/{id}
-${base}?ux=table#/table`)),
-    h('section', { class: 'idea-section' }, h('h2', { text: 'בתוך הדפדפן' }),
-      h('p', { text: 'סוכן שמפעיל דפדפן יכול לקרוא ל-window.ideasCatalog: search(text), get(id), filter({world, size, level, tag}), bridges(id). כשהדפדפן תומך ב-WebMCP (navigator.modelContext), הדף רושם את אותם כלים גם שם.' })));
+${base}?ux=table#/table`, 'url')),
+      panel('browser', 'בתוך הדפדפן', true,
+        h('p', {}, 'סוכן שמפעיל דפדפן יכול לקרוא ל-', h('code', { dir: 'ltr', text: 'window.ideasCatalog' }),
+          '. כשהדפדפן תומך ב-WebMCP (', h('code', { dir: 'ltr', text: 'navigator.modelContext' }), '), הדף רושם את אותם כלים גם שם.'),
+        h('ul', { class: 'api-list' }, [
+          ['search(text, limit)', 'חיפוש לפי מילים ומשמעות'],
+          ['get(id)', 'רעיון אחד במלואו'],
+          ['filter({world, size, level, tag})', 'סינון לפי שדות'],
+          ['bridges(id)', 'רעיונות קרובים מעולמות אחרים'],
+          ['related(id)', 'רעיונות קרובים'],
+          ['open(id)', 'פתיחת דף הרעיון'],
+        ].map(([sig, text]) => h('li', {}, h('code', { text: sig }), h('span', { text })))),
+        code("const hits = await window.ideasCatalog.search('recycling', 5);\nconst idea = await window.ideasCatalog.get(hits[0].id);", 'js'))));
   document.title = 'לסוכנים · כרטסת רעיונות';
 }
 

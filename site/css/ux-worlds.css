@@ -1,0 +1,403 @@
+/* Worlds mode (עולמות): an atlas of the night sky.
+   Deep navy sky, a serif display face for world names (Frank Ruhl Libre), a humanist sans for
+   the interface (Assistant). Each world has its own accent (--wc / --wa); the shell accent is
+   starlight gold. Every rule is scoped under [data-ux="worlds"]. */
+
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/assistant/assistant-hebrew-400-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/assistant/assistant-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/assistant/assistant-hebrew-600-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/assistant/assistant-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/assistant/assistant-hebrew-700-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Worlds Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/assistant/assistant-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Worlds Display"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/frank-ruhl-libre/frank-ruhl-libre-hebrew-500-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Worlds Display"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/frank-ruhl-libre/frank-ruhl-libre-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Worlds Display"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/frank-ruhl-libre/frank-ruhl-libre-hebrew-700-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Worlds Display"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/frank-ruhl-libre/frank-ruhl-libre-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ------------------------------------------------------------ theme: re-colors the shared shell */
+[data-ux="worlds"] {
+  --paper: #070d1c; --card: #0f1932; --ink: #eef2fb; --ink-2: #a9b6d2; --rule: #1d2a49; --rule-strong: #3a4c78;
+  --accent: #f6c453; --accent-dark: #ffdd8a; --on-accent: #1b1405;
+  --font: "Worlds Sans", system-ui, "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+  --wx-display: "Worlds Display", "Frank Ruhl Libre", "David", Georgia, serif;
+  --font-display: var(--wx-display); --display-weight: 700;
+  --footer-bg: #050a16;
+  --wx-glass: rgba(15, 25, 50, .62);
+  --wx-glass-2: rgba(22, 34, 66, .72);
+  --wx-line: rgba(160, 185, 255, .14);
+  --wx-line-2: rgba(160, 185, 255, .26);
+  --wx-radius: 22px;
+  color-scheme: dark;
+}
+[data-ux="worlds"] body {
+  background:
+    radial-gradient(1100px 620px at 85% -8%, rgba(70, 88, 190, .28), transparent 60%),
+    radial-gradient(900px 600px at -5% 105%, rgba(132, 70, 190, .2), transparent 60%),
+    radial-gradient(700px 500px at 50% 55%, rgba(30, 90, 140, .12), transparent 70%),
+    #070d1c;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+[data-ux="worlds"] ::selection { background: rgba(246, 196, 83, .35); color: #fff; }
+[data-ux="worlds"] :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+[data-ux="worlds"] .site-header { background: rgba(7, 13, 28, .78); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border-bottom: 1px solid var(--wx-line); }
+[data-ux="worlds"] .brand-name { font-family: var(--wx-display); font-weight: 700; letter-spacing: 0; }
+[data-ux="worlds"] .search input { border-radius: 999px; border-color: var(--wx-line-2); background: rgba(255, 255, 255, .04); }
+[data-ux="worlds"] .search input:focus { border-color: var(--accent); background: rgba(255, 255, 255, .07); }
+[data-ux="worlds"] .btn { border-radius: 999px; border-color: var(--wx-line-2); background: rgba(255, 255, 255, .04); }
+[data-ux="worlds"] .btn:hover { border-color: var(--accent); }
+[data-ux="worlds"] .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+[data-ux="worlds"] .btn-accent:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+[data-ux="worlds"] .mode-list a { border-radius: 999px; border-color: var(--wx-line-2); background: rgba(255, 255, 255, .03); color: var(--ink); }
+[data-ux="worlds"] .mode-list a:hover { border-color: var(--accent); }
+[data-ux="worlds"] .mode-list a[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+[data-ux="worlds"] .site-footer { border-top-color: var(--wx-line); }
+[data-ux="worlds"] .demo-frame, [data-ux="worlds"] .card-thumb { color-scheme: light; }
+
+/* the mode root (older rules gave it a two column grid) */
+[data-ux="worlds"] .ux-root.ux-worlds { display: block; }
+[data-ux="worlds"] .ux-view:has(.wx) { padding-top: 20px; }
+
+/* ------------------------------------------------------------ layout */
+[data-ux="worlds"] .wx {
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 28px; align-items: start;
+  color: var(--ink); font-family: var(--font);
+}
+[data-ux="worlds"] .wx h1, [data-ux="worlds"] .wx h2, [data-ux="worlds"] .wx h3 { font-weight: 700; }
+[data-ux="worlds"] .wx button { font: inherit; }
+
+/* ------------------------------------------------------------ the stage (map card) */
+[data-ux="worlds"] .wx-stage {
+  position: sticky; top: calc(var(--wx-top, 64px) + 16px);
+  display: flex; flex-direction: column;
+  border-radius: var(--wx-radius);
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgba(70, 92, 200, .22), transparent 60%),
+    radial-gradient(90% 80% at 85% 90%, rgba(150, 80, 200, .16), transparent 65%),
+    linear-gradient(180deg, #0b1430, #060b1a);
+  border: 1px solid var(--wx-line);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06);
+  overflow: hidden;
+  isolation: isolate;
+}
+[data-ux="worlds"] .wx-stage-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 20px 24px 0; }
+[data-ux="worlds"] .wx-eyebrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; font-size: .75rem; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
+[data-ux="worlds"] .wx-stage-title { font-family: var(--wx-display); font-size: 1.5rem; font-weight: 500; line-height: 1.2; margin-top: 2px; }
+[data-ux="worlds"] .wx-tools { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .04); border: 1px solid var(--wx-line); }
+[data-ux="worlds"] .wx-tool { min-height: 34px; padding: 0 14px; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+[data-ux="worlds"] .wx-tool:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
+[data-ux="worlds"] .wx-tool[aria-pressed="true"] { background: var(--ink); color: #0a1126; }
+
+[data-ux="worlds"] .wx-map { position: relative; height: clamp(380px, calc(100vh - var(--wx-top, 64px) - 235px), 680px); min-height: 0; }
+[data-ux="worlds"] .wx-map > svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+
+/* sky */
+[data-ux="worlds"] .wx-map .ring { fill: none; stroke: rgba(150, 175, 255, .07); stroke-width: 1; stroke-dasharray: 2 6; }
+[data-ux="worlds"] .wx-map .star { fill: #dfe7ff; opacity: var(--o, .5); }
+[data-ux="worlds"] .wx-map .star.tw { animation: wx-twinkle 4.6s ease-in-out var(--d, 0s) infinite; }
+
+/* links */
+[data-ux="worlds"] .wx-map .link { fill: none; stroke-linecap: round; opacity: var(--o, .2); transition: opacity .45s ease, stroke-width .45s ease; }
+[data-ux="worlds"] .wx-map .peeking .link:not(.peek):not(.hot) { opacity: .03; }
+[data-ux="worlds"] .wx-map .link.peek { opacity: .9; }
+[data-ux="worlds"] .wx-map .flow { fill: none; stroke: #fff; stroke-linecap: round; stroke-dasharray: .5 16; opacity: 0; pointer-events: none; transition: opacity .4s; }
+[data-ux="worlds"] .wx-map .flow.on { opacity: .75; animation: wx-flow 1.6s linear infinite; }
+
+/* route of the trail */
+[data-ux="worlds"] .wx-map .route .leg { fill: none; stroke: #fff6dc; stroke-width: 1.6; stroke-dasharray: 5 6; opacity: .75; }
+[data-ux="worlds"] .wx-map .route .stop circle { fill: #fff6dc; stroke: #070d1c; stroke-width: 2; }
+[data-ux="worlds"] .wx-map .route .stop text { fill: #1b1405; font: 700 10px var(--font); text-anchor: middle; }
+
+/* nodes */
+[data-ux="worlds"] .wx-map .node { cursor: pointer; outline: none; transition: opacity .4s ease; }
+[data-ux="worlds"] .wx-map .hit-area { fill: transparent; }
+[data-ux="worlds"] .wx-map .halo { opacity: .55; transition: opacity .4s ease; transform-box: fill-box; transform-origin: center; }
+[data-ux="worlds"] .wx-map .orb { stroke: var(--wc); stroke-width: 1.6; stroke-opacity: .85; transition: stroke-width .3s; }
+[data-ux="worlds"] .wx-map .orb-on { opacity: 0; transition: opacity .45s ease; }
+[data-ux="worlds"] .wx-map .icon path { fill: none; stroke: var(--wc); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .35s; }
+[data-ux="worlds"] .wx-map .sat polyline { fill: none; stroke: var(--wc); stroke-opacity: .32; stroke-width: .9; }
+[data-ux="worlds"] .wx-map .sat circle { fill: var(--wc); opacity: .85; }
+[data-ux="worlds"] .wx-map .name { fill: #eef2fb; font-family: var(--wx-display); font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #070d1c; stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+[data-ux="worlds"] .wx-map .n { fill: #a9b6d2; font-family: var(--font); font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #070d1c; stroke-width: 4px; pointer-events: none; }
+[data-ux="worlds"] .wx-map .pulse { fill: none; stroke: var(--wc); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+[data-ux="worlds"] .wx-map .badge { opacity: 0; transition: opacity .3s; pointer-events: none; }
+[data-ux="worlds"] .wx-map .badge.show { opacity: 1; }
+[data-ux="worlds"] .wx-map .badge rect { fill: var(--accent); stroke: #070d1c; stroke-width: 2; }
+[data-ux="worlds"] .wx-map .badge text { fill: #1b1405; font: 700 13px var(--font); text-anchor: middle; }
+
+[data-ux="worlds"] .wx-map .node:hover .halo, [data-ux="worlds"] .wx-map .node:focus-visible .halo { opacity: 1; }
+[data-ux="worlds"] .wx-map .node:hover .orb { stroke-width: 3; }
+[data-ux="worlds"] .wx-map .node:focus-visible .orb { stroke: #fff; stroke-width: 3.5; stroke-opacity: 1; }
+[data-ux="worlds"] .wx-map .node:focus-visible .name { fill: var(--accent); }
+[data-ux="worlds"] .wx-map .node.near .halo { opacity: .8; }
+[data-ux="worlds"] .wx-map .node.on .halo { opacity: 1; animation: wx-breathe 4s ease-in-out infinite; }
+[data-ux="worlds"] .wx-map .node.on .orb-on { opacity: 1; }
+[data-ux="worlds"] .wx-map .node.on .icon path { stroke: #0a1126; stroke-width: 1.9; }
+[data-ux="worlds"] .wx-map .node.on .pulse { animation: wx-pulse 2.6s ease-out infinite; }
+[data-ux="worlds"] .wx-map .node.on .name { fill: #fff; }
+[data-ux="worlds"] .wx-map .node.on .n { fill: var(--wc); }
+[data-ux="worlds"] .wx-map .node.none { opacity: .28; }
+[data-ux="worlds"] .wx-map .node.arrive .orb-on { animation: wx-arrive .7s ease-out; }
+
+/* comet */
+[data-ux="worlds"] .wx-map .comet-path { fill: none; stroke: rgba(255, 240, 200, .5); stroke-width: 1.5; }
+[data-ux="worlds"] .wx-map .comet-tail { fill: none; stroke: #fff2c8; stroke-width: 3; stroke-linecap: round; opacity: .7; filter: url(#wx-blur); }
+[data-ux="worlds"] .wx-map .comet-core { fill: #fff; }
+
+[data-ux="worlds"] .wx-legend { display: flex; padding: 0 24px 12px; gap: 10px; align-items: center; font-size: .75rem; color: var(--ink-2); pointer-events: none; }
+[data-ux="worlds"] .wx-legend-line { display: inline-flex; gap: 4px; align-items: center; }
+[data-ux="worlds"] .wx-legend-line i { display: block; width: 14px; border-radius: 4px; background: linear-gradient(90deg, #7cc0ff, #f2a0ec); }
+[data-ux="worlds"] .wx-legend-line i:nth-child(1) { height: 1px; }
+[data-ux="worlds"] .wx-legend-line i:nth-child(2) { height: 3px; }
+[data-ux="worlds"] .wx-legend-line i:nth-child(3) { height: 6px; }
+
+/* caption: which world is selected (mostly for phones) */
+[data-ux="worlds"] .wx-caption { display: none; }
+
+/* dock: every world as a button (the list under the map) */
+[data-ux="worlds"] .wx-dock { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; padding: 10px 12px 12px; border-top: 1px solid var(--wx-line); background: rgba(5, 10, 24, .55); }
+[data-ux="worlds"] .wx-dock-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 5px 10px 5px 12px;
+  border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--ink); text-align: start; cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+[data-ux="worlds"] .wx-dock-btn:hover { background: rgba(255, 255, 255, .05); }
+[data-ux="worlds"] .wx-dock-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--wc) 14%, transparent); border-color: color-mix(in srgb, var(--wc) 55%, transparent); }
+[data-ux="worlds"] .wx-dock-btn[data-empty="true"] { opacity: .45; }
+[data-ux="worlds"] .wx-dock-name { flex: 1; min-width: 0; font-size: .875rem; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-ux="worlds"] .wx-dock-n { font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-ux="worlds"] .wx-dock-btn[aria-pressed="true"] .wx-dock-n { color: var(--wc); }
+
+@media (min-width: 901px) {
+  [data-ux="worlds"] .wx-dock-btn { flex-direction: column; justify-content: center; gap: 4px; padding: 8px 2px 6px; min-height: 64px; }
+  [data-ux="worlds"] .wx-dock-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [data-ux="worlds"] .wx-dock-btn .wx-emblem { --sz: 34px !important; }
+}
+
+/* emblem chip used across the panel */
+[data-ux="worlds"] .wx-emblem {
+  --sz: 32px;
+  flex: none; display: inline-grid; place-items: center; width: var(--sz); height: var(--sz); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--wc) 45%, transparent), rgba(10, 17, 38, .9) 70%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--wc) 80%, transparent), 0 0 18px -4px color-mix(in srgb, var(--wc) 70%, transparent);
+}
+[data-ux="worlds"] .wx-emblem svg { overflow: visible; }
+[data-ux="worlds"] .wx-emblem path { fill: none; stroke: var(--wc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-ux="worlds"] .wx-dock-btn[aria-pressed="true"] .wx-emblem { background: radial-gradient(circle at 35% 30%, #fff, var(--wc) 45%); }
+[data-ux="worlds"] .wx-dock-btn[aria-pressed="true"] .wx-emblem path { stroke: #0a1126; }
+
+/* ------------------------------------------------------------ the panel */
+[data-ux="worlds"] .wx-panel {
+  --wa: #f6c453;
+  position: relative; min-width: 0;
+  padding: 28px 28px 32px;
+  border-radius: var(--wx-radius);
+  background:
+    radial-gradient(120% 50% at 100% 0%, color-mix(in srgb, var(--wa) 16%, transparent), transparent 60%),
+    var(--wx-glass);
+  border: 1px solid var(--wx-line);
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .05);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  scroll-margin-top: calc(var(--wx-top, 64px) + 12px);
+  transition: background .6s ease;
+}
+[data-ux="worlds"] .wx-panel::before {
+  content: ""; position: absolute; inset-inline: 28px; top: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--wa), transparent);
+}
+[data-ux="worlds"] .wx-head { display: flex; align-items: center; gap: 18px; }
+[data-ux="worlds"] .wx-emblem-lg { --sz: 64px; box-shadow: inset 0 0 0 2px var(--wc), 0 0 40px -6px var(--wc); }
+[data-ux="worlds"] .wx-emblem-lg path { stroke-width: 1.6; }
+[data-ux="worlds"] .wx-head-text { min-width: 0; }
+[data-ux="worlds"] .wx-head .wx-eyebrow { color: var(--wa); }
+[data-ux="worlds"] .wx-en { font-weight: 600; letter-spacing: .06em; color: var(--ink-2); text-transform: uppercase; font-size: .7rem; }
+[data-ux="worlds"] .wx-head h1 { font-family: var(--wx-display); font-size: clamp(1.9rem, 2.6vw, 2.6rem); line-height: 1.1; margin-top: 4px; letter-spacing: -.005em; }
+
+[data-ux="worlds"] .wx-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 22px 0 0; border: 1px solid var(--wx-line); border-radius: 16px; overflow: hidden; }
+[data-ux="worlds"] .wx-stats > div { padding: 12px 16px; display: flex; flex-direction: column-reverse; gap: 2px; }
+[data-ux="worlds"] .wx-stats > div + div { border-inline-start: 1px solid var(--wx-line); }
+[data-ux="worlds"] .wx-stats dt { font-size: .75rem; color: var(--ink-2); }
+[data-ux="worlds"] .wx-stats dd { margin: 0; font-family: var(--wx-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+[data-ux="worlds"] .wx-stats > div:first-child dd { color: var(--wa); }
+[data-ux="worlds"] .wx-lead { margin: 16px 0 0; color: var(--ink-2); font-size: .95rem; line-height: 1.6; }
+
+[data-ux="worlds"] .wx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+[data-ux="worlds"] .wx-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--wx-line-2); border-radius: 999px; background: rgba(255, 255, 255, .03); color: var(--ink);
+  font-size: .875rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s, color .2s;
+}
+[data-ux="worlds"] .wx-chip span { font-size: .75rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-ux="worlds"] .wx-chip:hover { border-color: var(--wa); }
+[data-ux="worlds"] .wx-chip[aria-pressed="true"] { background: var(--wa); border-color: var(--wa); color: #0a1126; }
+[data-ux="worlds"] .wx-chip[aria-pressed="true"] span { color: rgba(10, 17, 38, .72); }
+
+[data-ux="worlds"] .wx-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+[data-ux="worlds"] .wx-section-head h2, [data-ux="worlds"] .wx-near h2 { font-size: .75rem; letter-spacing: .14em; color: var(--ink-2); font-weight: 700; }
+[data-ux="worlds"] .wx-link { border: 0; background: none; padding: 4px 0; color: var(--ink-2); font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+[data-ux="worlds"] .wx-link:hover { color: var(--ink); }
+[data-ux="worlds"] .wx-note { font-size: .8125rem; color: var(--ink-2); }
+
+/* trail */
+[data-ux="worlds"] .wx-trail { margin-top: 24px; padding: 14px 16px 12px; border-radius: 16px; background: rgba(255, 246, 220, .04); border: 1px dashed rgba(255, 246, 220, .22); }
+[data-ux="worlds"] .wx-trail-list { display: flex; gap: 0; margin-top: 10px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+[data-ux="worlds"] .wx-trail-list li { flex: none; display: flex; align-items: center; }
+[data-ux="worlds"] .wx-trail-list li + li::before { content: ""; width: 22px; height: 0; border-top: 1.5px dashed rgba(255, 246, 220, .4); margin-inline: 2px; }
+[data-ux="worlds"] .wx-crumb { display: flex; align-items: center; gap: 8px; max-width: 210px; min-height: 44px; padding: 4px 12px 4px 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink); text-align: start; cursor: pointer; }
+[data-ux="worlds"] .wx-crumb:hover { background: rgba(255, 255, 255, .05); }
+[data-ux="worlds"] .wx-crumb[aria-current="step"] { border-color: color-mix(in srgb, var(--wc) 60%, transparent); background: color-mix(in srgb, var(--wc) 12%, transparent); }
+[data-ux="worlds"] .wx-crumb-dot { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--wc); color: #0a1126; font-size: .75rem; font-weight: 700; box-shadow: 0 0 12px -2px var(--wc); }
+[data-ux="worlds"] .wx-crumb-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+[data-ux="worlds"] .wx-crumb-text small { font-size: .6875rem; color: var(--wc); font-weight: 700; }
+[data-ux="worlds"] .wx-crumb-text span { font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* neighbours */
+[data-ux="worlds"] .wx-near { margin-top: 24px; }
+[data-ux="worlds"] .wx-near ul { display: grid; gap: 4px; margin-top: 8px; }
+[data-ux="worlds"] .wx-near-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(60px, 120px) auto; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 4px 10px 4px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: start; cursor: pointer; transition: background .2s; }
+[data-ux="worlds"] .wx-near-btn:hover { background: rgba(255, 255, 255, .05); }
+[data-ux="worlds"] .wx-near-name { font-weight: 600; font-size: .9375rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-ux="worlds"] .wx-near-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+[data-ux="worlds"] .wx-near-bar i { display: block; height: 100%; width: calc(var(--f) * 100%); border-radius: inherit; background: linear-gradient(90deg, var(--wa), var(--wc)); }
+[data-ux="worlds"] .wx-near-n { font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* idea list */
+[data-ux="worlds"] .wx-list-head { margin-top: 28px; padding-bottom: 10px; border-bottom: 1px solid var(--wx-line); }
+[data-ux="worlds"] .wx-list { display: grid; gap: 0; }
+[data-ux="worlds"] .wx-list > li { border-bottom: 1px solid var(--wx-line); }
+[data-ux="worlds"] .wx-list > li.is-open { border-bottom-color: transparent; }
+[data-ux="worlds"] .wx-item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px;
+  width: 100%; padding: 14px 10px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); text-align: start; cursor: pointer;
+  transition: background .2s;
+}
+[data-ux="worlds"] .wx-item:hover { background: rgba(255, 255, 255, .04); }
+[data-ux="worlds"] .wx-item[aria-expanded="true"] { background: color-mix(in srgb, var(--wa) 10%, transparent); border-end-start-radius: 0; border-end-end-radius: 0; }
+[data-ux="worlds"] .wx-depth {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(var(--wa) calc(var(--p) * 1%), rgba(255, 255, 255, .09) 0);
+  -webkit-mask: radial-gradient(circle, transparent 6.5px, #000 7px); mask: radial-gradient(circle, transparent 6.5px, #000 7px);
+}
+[data-ux="worlds"] .wx-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-ux="worlds"] .wx-item-main b { font-size: 1rem; font-weight: 700; line-height: 1.35; }
+[data-ux="worlds"] .wx-meta { font-size: .8125rem; color: var(--ink-2); }
+[data-ux="worlds"] .wx-item-bridges { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--wx-line-2); font-size: .75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[data-ux="worlds"] .wx-item-bridges path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+[data-ux="worlds"] .wx-chev { width: 9px; height: 9px; border-inline-start: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); transition: transform .25s ease; margin-inline-end: 4px; }
+[data-ux="worlds"] .wx-item[aria-expanded="true"] .wx-chev { transform: rotate(135deg); border-color: var(--wa); }
+
+[data-ux="worlds"] .wx-open { padding: 4px 18px 20px; border-radius: 0 0 16px 16px; background: color-mix(in srgb, var(--wa) 10%, transparent); animation: wx-open .35s ease-out; }
+[data-ux="worlds"] .wx-tagline { font-family: var(--wx-display); font-size: 1.125rem; font-weight: 500; line-height: 1.55; color: #e6ebf7; }
+[data-ux="worlds"] .wx-open h3 { margin: 18px 0 8px; font-size: .75rem; letter-spacing: .14em; color: var(--ink-2); }
+[data-ux="worlds"] .wx-bridges { display: grid; gap: 8px; }
+[data-ux="worlds"] .wx-bridge {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%;
+  padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--wc) 28%, transparent); border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--wc) 10%, transparent), rgba(7, 13, 28, .55));
+  color: var(--ink); text-align: start; cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+[data-ux="worlds"] .wx-bridge:hover { border-color: var(--wc); box-shadow: 0 8px 30px -12px color-mix(in srgb, var(--wc) 70%, transparent); transform: translateY(-1px); }
+[data-ux="worlds"] .wx-bridge-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+[data-ux="worlds"] .wx-bridge-to { font-size: .75rem; font-weight: 700; color: var(--wc); }
+[data-ux="worlds"] .wx-bridge b { font-weight: 700; line-height: 1.35; }
+[data-ux="worlds"] .wx-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+[data-ux="worlds"] .wx-tags span:not(.visually-hidden) { padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: .75rem; color: var(--ink-2); }
+[data-ux="worlds"] .wx-bridge-go { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .06); transition: background .2s, transform .25s; }
+[data-ux="worlds"] .wx-bridge-go path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-ux="worlds"] .wx-bridge:hover .wx-bridge-go { background: var(--wc); transform: translateX(-3px); }
+[data-ux="worlds"] .wx-bridge:hover .wx-bridge-go path { stroke: #0a1126; }
+[data-ux="worlds"] .wx-related { display: grid; gap: 2px; }
+[data-ux="worlds"] .wx-related a { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; border-inline-start: 2px solid var(--wc); }
+[data-ux="worlds"] .wx-related a:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+[data-ux="worlds"] .wx-related a span { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .25); text-underline-offset: 4px; }
+[data-ux="worlds"] .wx-related small { flex: none; font-size: .75rem; color: var(--wc); }
+[data-ux="worlds"] .wx-open-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+[data-ux="worlds"] .wx-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; box-shadow: 0 10px 30px -12px rgba(246, 196, 83, .8); transition: background .2s, transform .2s; }
+[data-ux="worlds"] .wx-cta:hover { background: var(--accent-dark); color: var(--on-accent); transform: translateY(-1px); }
+[data-ux="worlds"] .wx-save { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--wx-line-2); background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; }
+[data-ux="worlds"] .wx-save:hover { border-color: var(--accent); }
+[data-ux="worlds"] .wx-save[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+[data-ux="worlds"] .wx-more { display: block; width: 100%; min-height: 48px; margin-top: 16px; border: 1px dashed var(--wx-line-2); border-radius: 14px; background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; transition: border-color .2s, background .2s; }
+[data-ux="worlds"] .wx-more:hover { border-color: var(--wa); background: rgba(255, 255, 255, .03); }
+
+[data-ux="worlds"] .wx-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 16px; text-align: center; }
+[data-ux="worlds"] .wx-empty-art svg * { fill: none; stroke: var(--wa); stroke-width: 1.5; opacity: .8; }
+[data-ux="worlds"] .wx-empty-title { font-family: var(--wx-display); font-size: 1.25rem; font-weight: 700; }
+
+/* ------------------------------------------------------------ motion */
+@keyframes wx-twinkle { 0%, 100% { opacity: var(--o, .5); } 50% { opacity: .08; } }
+@keyframes wx-flow { to { stroke-dashoffset: -33; } }
+@keyframes wx-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes wx-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes wx-arrive { 0% { filter: brightness(2.4); } 100% { filter: none; } }
+@keyframes wx-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ux="worlds"] .wx *, [data-ux="worlds"] .wx *::before { animation: none !important; transition: none !important; }
+  [data-ux="worlds"] .wx-map .flow.on { opacity: .35; }
+}
+
+/* ------------------------------------------------------------ medium screens */
+@media (max-width: 1100px) {
+  [data-ux="worlds"] .wx { grid-template-columns: minmax(0, 1.1fr) minmax(330px, 1fr); gap: 20px; }
+  [data-ux="worlds"] .wx-legend { display: none; }
+}
+
+/* ------------------------------------------------------------ tablets and phones: map above, list below */
+@media (max-width: 900px) {
+  [data-ux="worlds"] .wx { grid-template-columns: minmax(0, 1fr); }
+  [data-ux="worlds"] .wx-stage { position: relative; top: auto; }
+  [data-ux="worlds"] .wx-map { height: auto; aspect-ratio: 1000 / 720; }
+  [data-ux="worlds"] .wx-dock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  [data-ux="worlds"] .ux-view:has(.wx) { padding: 12px 12px 24px; }
+  [data-ux="worlds"] .wx { gap: 16px; }
+  [data-ux="worlds"] .wx-stage { border-radius: 18px; }
+  [data-ux="worlds"] .wx-stage-head { padding: 14px 16px 0; align-items: center; }
+  [data-ux="worlds"] .wx-stage-title { font-size: 1.0625rem; }
+  [data-ux="worlds"] .wx-stage-head { flex-wrap: wrap; row-gap: 10px; }
+  [data-ux="worlds"] .wx-tool { min-height: 36px; padding: 0 12px; font-size: .8125rem; }
+  [data-ux="worlds"] .wx-map { aspect-ratio: 360 / 450; height: auto; }
+  [data-ux="worlds"] .wx-map .name { stroke-width: 3.5px; }
+  [data-ux="worlds"] .wx-map .n { stroke-width: 3px; }
+  [data-ux="worlds"] .wx-map .badge text { font-size: 9px; }
+  [data-ux="worlds"] .wx-map .route .stop text { font-size: 7px; }
+  [data-ux="worlds"] .wx-map .route .leg { stroke-width: 1.1; stroke-dasharray: 3 4; }
+
+  [data-ux="worlds"] .wx-caption {
+    display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 8px 8px 8px 14px; min-height: 48px;
+    border-radius: 999px; background: rgba(15, 25, 50, .85); border: 1px solid color-mix(in srgb, var(--wc) 45%, transparent);
+    font-size: .875rem;
+  }
+  [data-ux="worlds"] .wx-caption > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  [data-ux="worlds"] .wx-caption b { color: var(--ink); }
+  [data-ux="worlds"] .wx-caption-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--wc); box-shadow: 0 0 10px var(--wc); }
+  [data-ux="worlds"] .wx-caption-go { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--wc); color: #0a1126; font-weight: 700; font-size: .8125rem; cursor: pointer; }
+
+  [data-ux="worlds"] .wx-dock {
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 10px 12px 12px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  [data-ux="worlds"] .wx-dock::-webkit-scrollbar { display: none; }
+  [data-ux="worlds"] .wx-dock li { flex: none; scroll-snap-align: center; }
+  [data-ux="worlds"] .wx-dock-btn { width: auto; border-color: var(--wx-line); border-radius: 999px; padding: 4px 14px 4px 6px; }
+  [data-ux="worlds"] .wx-dock-name { overflow: visible; }
+
+  [data-ux="worlds"] .wx-panel { scroll-margin-top: 12px; padding: 20px 16px 24px; border-radius: 18px; -webkit-backdrop-filter: none; backdrop-filter: none; background: radial-gradient(120% 40% at 100% 0%, color-mix(in srgb, var(--wa) 16%, transparent), transparent 60%), #0c152c; }
+  [data-ux="worlds"] .wx-panel::before { inset-inline: 16px; }
+  [data-ux="worlds"] .wx-head { gap: 14px; }
+  [data-ux="worlds"] .wx-emblem-lg { --sz: 52px; }
+  [data-ux="worlds"] .wx-head h1 { font-size: 1.75rem; }
+  [data-ux="worlds"] .wx-stats > div { padding: 10px 12px; }
+  [data-ux="worlds"] .wx-stats dd { font-size: 1.3rem; }
+  [data-ux="worlds"] .wx-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  [data-ux="worlds"] .wx-chips::-webkit-scrollbar { display: none; }
+  [data-ux="worlds"] .wx-chip { flex: none; }
+  [data-ux="worlds"] .wx-near-btn { grid-template-columns: auto minmax(0, 1fr) auto; }
+  [data-ux="worlds"] .wx-near-bar { display: none; }
+  [data-ux="worlds"] .wx-item { gap: 10px; padding: 12px 4px; }
+  [data-ux="worlds"] .wx-open { padding: 4px 12px 16px; }
+  [data-ux="worlds"] .wx-related a { flex-direction: column; gap: 0; }
+}

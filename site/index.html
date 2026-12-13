@@ -6,10 +6,17 @@
   <title>כרטסת רעיונות · רעיונות לפרויקטים בתוכנה</title>
   <meta name="description" content="קטלוג של רעיונות לפרויקטים בפיתוח תוכנה לסטודנטים: כל רעיון עם הדגמה, גרסה ראשונה, הצעות להמשך וחיבורים לשירותים קיימים.">
   <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f0e6">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='2' fill='%23fff' stroke='%231d1b16' stroke-width='2'/%3E%3Cpath d='M3 12h26' stroke='%23b5360f' stroke-width='2'/%3E%3Cpath d='M8 17h16M8 21h10' stroke='%231d1b16' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/assistant/assistant-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/frank-ruhl-libre/frank-ruhl-libre-hebrew-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/demo.css">
   <link rel="stylesheet" href="css/modes.css">
+  <link rel="stylesheet" href="css/ux-guide.css">
+  <link rel="stylesheet" href="css/ux-worlds.css">
+  <link rel="stylesheet" href="css/ux-deck.css">
+  <link rel="stylesheet" href="css/ux-table.css">
   <link rel="alternate" type="text/plain" href="llms.txt" title="Guide for language models and agents">
   <link rel="alternate" type="application/json" href="data/api/catalog.json" title="Catalog description for agents">
 </head>
@@ -19,22 +26,33 @@
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="#/">
-        <span class="brand-name">כרטסת רעיונות</span>
-        <span class="brand-sub" id="brand-count">רעיונות לפרויקטים בתוכנה</span>
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+          <rect class="bm-back" x="9" y="5" width="26" height="19" rx="2.5" transform="rotate(8 22 14)"/>
+          <rect class="bm-card" x="4" y="12" width="28" height="21" rx="2.5"/>
+          <path class="bm-red" d="M4 18.5h28"/>
+          <path class="bm-line" d="M9 23.5h18M9 27.5h12"/>
+          <circle class="bm-hole" cx="18" cy="31" r="1.4"/>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">כרטסת רעיונות</span>
+          <span class="brand-sub" id="brand-count">רעיונות לפרויקטים בתוכנה</span>
+        </span>
       </a>
       <form class="search" role="search" id="search-form">
         <label class="visually-hidden" for="q">חיפוש רעיון</label>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>
         <input type="search" id="q" name="q" autocomplete="off" enterkeyhint="search"
                placeholder="חיפוש: מפה, עזרה לקשישים, recycling…">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
       </form>
       <nav class="header-nav" aria-label="ניווט ראשי">
-        <a href="#/map" data-nav="map">מפת הקטלוג</a>
-        <a href="#/agents" data-nav="agents">לסוכנים</a>
-        <button type="button" class="btn btn-accent" id="surprise">רעיון אקראי</button>
+        <a href="#/map" data-nav="map"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>מפת הקטלוג</span></a>
+        <a href="#/agents" data-nav="agents"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg><span>לסוכנים</span></a>
+        <button type="button" class="btn btn-accent" id="surprise"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/></svg><span>רעיון אקראי</span></button>
       </nav>
     </div>
     <nav class="mode-bar" aria-label="בחירת ממשק">
-      <span class="mode-bar-label" id="mode-label">ממשק:</span>
+      <span class="mode-bar-label" id="mode-label">ממשק</span>
       <ul class="mode-list" id="mode-list" aria-labelledby="mode-label"></ul>
     </nav>
   </header>
@@ -52,6 +70,11 @@
       </aside>
 
       <section class="results" aria-label="רעיונות">
+        <header class="catalog-intro">
+          <p class="eyebrow">הכרטסת</p>
+          <h1 class="catalog-title">מה נבנה החודש?</h1>
+          <p class="catalog-lead">רעיונות לפרויקטים בתוכנה, כל אחד על כרטיס משלו: הבעיה, הפתרון, גרסה ראשונה והדגמה של המסכים.</p>
+        </header>
         <div class="toolbar">
           <p class="result-count" id="result-count" role="status">טוען את הרעיונות…</p>
           <div class="toolbar-controls">
@@ -80,7 +103,9 @@
         <ul class="grid" id="grid"></ul>
         <div id="grid-end" class="grid-end" aria-hidden="true"></div>
         <div id="empty" class="empty" hidden>
-          <p>אין רעיון שמתאים לכל הסינונים יחד.</p>
+          <svg class="empty-art" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><rect x="30" y="8" width="64" height="44" rx="4" transform="rotate(8 62 30)"/><rect x="20" y="22" width="70" height="50" rx="4"/><path d="M20 36h70M32 48h40M32 58h26"/></svg>
+          <p class="empty-title">אין כרטיס שמתאים לכל הסינונים יחד.</p>
+          <p class="empty-sub">אפשר להסיר סינון אחד או שניים, או לנסות מילה אחרת בחיפוש.</p>
           <button type="button" class="btn btn-accent" id="empty-clear">ניקוי הסינונים</button>
         </div>
       </section>
@@ -93,7 +118,17 @@
   </main>
 
   <footer class="site-footer">
-    <p>כל רעיון כאן מתאים לסטודנט אחד או לצוות קטן, נמשך חודש לכל היותר ואינו דורש חומרה מיוחדת.</p>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <p class="footer-name">כרטסת רעיונות</p>
+        <p class="footer-note">כל רעיון כאן מתאים לסטודנט אחד או לצוות קטן, נמשך חודש לכל היותר ואינו דורש חומרה מיוחדת.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="#/map">מפת הקטלוג</a></li>
+        <li><a href="#/agents">לסוכנים ולמודלי שפה</a></li>
+        <li><a href="llms.txt" dir="ltr">llms.txt</a></li>
+      </ul>
+    </div>
   </footer>
 
   <noscript><p class="noscript">האתר צריך JavaScript כדי להציג את הקטלוג.</p></noscript>
