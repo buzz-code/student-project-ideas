@@ -1,7 +1,7 @@
 // קו הנוסע של בני ברק — קוד צד השרת של השלוחה הראשית.
 // מקור הנתונים: Open Bus Stride API של הסדנא לידע ציבורי (לוח הזמנים הרשמי ומיקומי האוטובוסים).
 // נתוני המיקום מגיעים באיחור של כ-10 דקות, לכן:
-//   1 = זמני הגעה לפי הלוח, עם סימון אם האוטובוס כבר נראה בדרך, ואמינות הקו בשבוע האחרון
+//   1 = זמני הגעה: הערכה לפי מיקום האוטובוס או לפי האיחור של האוטובוס הקודם בקו, הזמן לפי הלוח, ואמינות הקו בשבוע האחרון
 //   2 = מה השתנה היום בתחנה לעומת אותו יום בשבוע שעבר
 //   3 = דיווח "לא עצר לי" (נשמר, ונבדק כשהנתונים מגיעים)
 //   4 = תוצאות הבדיקה של הדיווחים שלי
@@ -15,7 +15,7 @@ const TZ = 'Asia/Jerusalem';
 const HORIZON_MIN = 45;     // כמה דקות קדימה להקריא
 const MAX_RIDES = 5;        // כמה נסיעות להקריא
 const VERIFY_AFTER_MIN = 12; // אחרי כמה דקות יש נתוני מיקום לבדיקת דיווח
-const REL_BUDGET_MS = 6000; // כמה זמן לחכות לחישוב האמינות לפני שעונים בלעדיו
+const REL_BUDGET_MS = 8000; // כמה זמן לחכות לחישוב האמינות לפני שעונים בלעדיו
 
 // ---------- טקסט ----------
 const clean = s => String(s ?? '')
@@ -104,13 +104,13 @@ async function stopName(code, date) {
 // כל הנסיעות של יום שלם בתחנה, בצורה מקוצרת, עם מטמון ב-D1: רק השיחה הראשונה ביום לתחנה מחכה למאגר
 async function daySchedule(code, date) {
   const c = await DB.prepare(`SELECT data FROM day_rides WHERE code = ? AND date = ?`).bind(String(code), date).first();
-  if (c) return JSON.parse(c.data);
+  if (c) { const d = JSON.parse(c.data); if (d.v === 2) return d; } // גרסה ישנה במטמון: טוענים מחדש
   const st = await stopName(code, date);
   if (!st) return null;
   const rows = await rideStops(st.id, ilMidnight(date), ilMidnight(addDays(date, 1)), 3000);
-  const data = { name: st.name, lat: st.lat, lon: st.lon, rides: rows.map(r => ({
+  const data = { v: 2, name: st.name, lat: st.lat, lon: st.lon, rides: rows.map(r => ({
     t: Date.parse(r.arrival_time), line: r.gtfs_route__route_short_name, ref: r.gtfs_route__line_ref,
-    dest: destination(r.gtfs_route__route_long_name), j: `${r.gtfs_route__date}-${gtfsJourney(r)}`, d: r.shape_dist_traveled || 0,
+    dest: destination(r.gtfs_route__route_long_name), j: `${r.gtfs_route__date}-${gtfsJourney(r)}`, g: r.gtfs_ride_id,
   })) };
   await DB.prepare(`INSERT OR REPLACE INTO day_rides (code, date, data, ts) VALUES (?, ?, ?, ?)`)
     .bind(String(code), date, JSON.stringify(data), Date.now()).run();
@@ -150,53 +150,131 @@ function finish(text) {
   return readAgain(say(text, BACK));
 }
 
+// ---------- מיקום ואיחור בפועל ----------
+// מזהי הנסיעות בלוח ובנתוני המיקום לא תמיד תואמים (כשקובץ הלוח במאגר מתעדכן באיחור).
+// לכן מתאימים לפי קו ושעת יציאה: שעת ההגעה המתוכננת לתחנה = שעת היציאה + הזמן מתחילת הקו עד התחנה.
+async function ensureOffsets(code, date, day) {
+  day.off ??= {};
+  const need = {};
+  for (const r of day.rides) if (day.off[r.ref] === undefined && !need[r.ref]) need[r.ref] = r;
+  const list = Object.values(need);
+  if (!list.length) return day.off;
+  await Promise.all(list.map(async r => {
+    try {
+      const first = await stride('/gtfs_ride_stops/list', {
+        gtfs_ride_ids: r.g, arrival_time_from: iso(new Date((r.t0 ?? r.t) - 4 * 3600e3)), arrival_time_to: iso(new Date(r.t0 ?? r.t)),
+        order_by: 'stop_sequence asc', limit: 1,
+      }, 6000, 1);
+      if (first[0]) day.off[r.ref] = Math.round(((r.t0 ?? r.t) - Date.parse(first[0].arrival_time)) / 60000);
+    } catch (e) { /* ננסה בשיחה הבאה */ }
+  }));
+  if (!day.merged) await DB.prepare(`UPDATE day_rides SET data = ? WHERE code = ? AND date = ?`).bind(JSON.stringify(day), String(code), date).run();
+  return day.off;
+}
+
+// לכל קו: האוטובוסים שנראו ב-25 הדקות האחרונות, מתי היו אמורים להגיע לתחנה, איפה הם, והאם כבר עברו
+async function liveByLine(day, refs, now) {
+  const out = {};
+  await Promise.all(refs.map(async ref => {
+    const off = day.off?.[ref];
+    if (off === undefined) return;
+    const locs = await stride('/siri_vehicle_locations/list', {
+      siri_routes__line_ref: ref,
+      recorded_at_time_from: iso(new Date(now - 25 * 60000)), recorded_at_time_to: iso(new Date(now.getTime() + 5 * 60000)),
+      limit: 2000,
+    }, 5000, 1);
+    const rides = new Map();
+    for (const l of locs) {
+      const x = rides.get(l.siri_ride__id) ?? { planned: Date.parse(l.siri_ride__scheduled_start_time) + off * 60000, pts: [] };
+      x.pts.push({ t: Date.parse(l.recorded_at_time), m: meters(l.lat, l.lon, day.lat, day.lon) });
+      rides.set(l.siri_ride__id, x);
+    }
+    out[ref] = [...rides.values()].map(x => {
+      x.pts.sort((a, b) => a.t - b.t);
+      const near = x.pts.reduce((a, b) => (b.m < a.m ? b : a));
+      const last = x.pts[x.pts.length - 1];
+      const passed = near.m <= 150 && near.t <= last.t;
+      return { planned: x.planned, last, passed, passT: passed ? near.t : null, moved: x.pts.length > 1 && x.pts[0].m - last.m > 100 };
+    });
+  }));
+  return out;
+}
+
+// קווים שאוטובוסים שלהם עברו בתחנה היום (לפי נתוני המיקום), כדי לזהות חוסרים בלוח שבמאגר
+async function seenAtStopToday(day, refs, date, now) {
+  const seen = new Set();
+  await Promise.all(refs.map(async ref => {
+    const locs = await stride('/siri_vehicle_locations/list', {
+      siri_routes__line_ref: ref,
+      recorded_at_time_from: iso(new Date(Math.max(ilMidnight(date).getTime(), now - 6 * 3600e3))), recorded_at_time_to: iso(now),
+      lat__greater_or_equal: day.lat - 0.0015, lat__lower_or_equal: day.lat + 0.0015,
+      lon__greater_or_equal: day.lon - 0.0018, lon__lower_or_equal: day.lon + 0.0018, limit: 5,
+    }, 6000, 1);
+    if (locs.length) seen.add(ref);
+  }));
+  return seen;
+}
+
+// לוח היום, ובו גם קווים שחסרים בלוח שבמאגר אבל נסעו באותו יום בשבוע שעבר (מסומנים prev)
+async function todayWithGaps(code, date, ctx) {
+  const day = await daySchedule(code, date);
+  if (!day) return null;
+  let prev = null;
+  try {
+    prev = await Promise.race([daySchedule(code, addDays(date, -7)), new Promise(r => setTimeout(() => r(null), 4000))]);
+  } catch (e) { prev = null; }
+  if (!prev) { ctx?.waitUntil?.(daySchedule(code, addDays(date, -7)).catch(() => {})); return day; }
+  const have = new Set(day.rides.map(r => r.line));
+  const extra = prev.rides.filter(r => !have.has(r.line)).map(r => ({ ...r, t: r.t + 7 * 864e5, t0: r.t, prev: true }));
+  if (!extra.length) return day;
+  day.off = { ...(prev.off || {}), ...(day.off || {}) };
+  return { ...day, rides: day.rides.concat(extra), merged: true };
+}
+
 // ---------- 1: זמני הגעה ----------
 async function arrivals(code, now, env, ctx) {
   const date = ilDate(now);
-  const day = await daySchedule(code, date);
+  const day = await todayWithGaps(code, date, ctx);
   if (!day) return { ok: false, text: [`לא מצאתי תחנה שמספרה ${code}`, 'בדקו את המספר שעל שלט התחנה'] };
   const from = now - 2 * 60000, to = now.getTime() + HORIZON_MIN * 60000;
   const rides = day.rides.filter(r => r.t >= from && r.t <= to).sort((a, b) => a.t - b.t).slice(0, MAX_RIDES);
   if (!rides.length) return { ok: true, name: day.name, text: [`בתחנה ${day.name} אין אוטובוסים מתוכננים ב${HORIZON_MIN} הדקות הקרובות`] };
 
-  // מחממים ברקע את לוח השבוע שעבר, לשלוחה 2
-  ctx?.waitUntil?.(daySchedule(code, addDays(date, -7)).catch(() => {}));
   // אמינות בשבוע האחרון: מתחילים לחשב במקביל, ומחכים לה רק עד תום התקציב
   const relP = reliability(code, date, env, ctx);
 
-  // האם האוטובוס כבר נראה בדרך (נתוני מיקום מלפני כ-10 דקות). איטי? מוותרים
-  const live = new Map();
-  const liveP = (async () => {
-    const sr = await stride('/siri_rides/list', { journey_refs: rides.map(r => r.j).join(','), limit: 50 }, 4000, 1);
-    const byId = new Map(sr.map(x => [x.id, x.journey_ref]));
-    if (!byId.size) return;
-    const locs = await stride('/siri_vehicle_locations/list', {
-      siri_rides__ids: [...byId.keys()].join(','),
-      recorded_at_time_from: iso(new Date(now - 30 * 60000)), recorded_at_time_to: iso(new Date(now.getTime() + 5 * 60000)),
-      order_by: 'recorded_at_time desc', limit: 300,
-    }, 4000, 1);
-    for (const l of locs) { const j = byId.get(l.siri_ride__id); if (j && !live.has(j)) live.set(j, l); }
-  })().catch(() => {});
+  // מיקום האוטובוסים ואיחור הקו עכשיו. איטי? מוותרים ועונים לפי הלוח
+  const refs = [...new Set(rides.map(r => r.ref))].slice(0, 5);
+  const liveP = day.lat ? ensureOffsets(code, date, day).then(() => liveByLine(day, refs, now)).catch(() => null) : Promise.resolve(null);
   const budget = new Promise(r => setTimeout(() => r(null), REL_BUDGET_MS));
-  const [rel] = await Promise.all([Promise.race([relP, budget]), Promise.race([liveP, budget])]);
+  const [rel, live] = await Promise.all([Promise.race([relP, budget]), Promise.race([liveP, budget])]);
 
   const text = [`תחנה ${day.name}`];
   for (const r of rides) {
     const mins = Math.round((r.t - now) / 60000);
-    let s = `קו ${r.line} לכיוון ${r.dest}, לפי הלוח ${minutesWord(mins)}`;
-    const l = live.get(r.j);
-    if (l && day.lat) {
-      const ago = Math.max(0, Math.round((now - Date.parse(l.recorded_at_time)) / 60000));
-      const road = meters(l.lat, l.lon, day.lat, day.lon) * ROAD_FACTOR;
-      if (road > 400) {
-        s += `. האוטובוס כבר בדרך. לפני ${ago} דקות היה במרחק של כ ${road >= 1000 ? (Math.round(road / 500) / 2 + ' קילומטר').replace('.5', ' וחצי') : Math.round(road / 100) * 100 + ' מטר'} נסיעה מהתחנה`;
-        const est = Math.max(1, Math.round(road / METERS_PER_MIN - ago));
-        if (est >= mins + 4) s += `. כנראה מאחר. בהערכה גסה יגיע בעוד כ ${est} דקות`;
-      } else s += '. לפי הנתונים האוטובוס כבר קרוב מאוד לתחנה, או שעבר אותה';
+    let s = `קו ${r.line} לכיוון ${r.dest}`;
+    if (r.prev) s += ', לפי לוח השבוע שעבר';
+    const group = live?.[r.ref] || [];
+    const mine = group.find(x => Math.abs(x.planned - r.t) <= 90000);
+    // האיחור של האוטובוס האחרון בקו שכבר עבר בתחנה
+    const lastPass = group.filter(x => x.passed).sort((a, b) => b.passT - a.passT)[0];
+    const late = lastPass ? Math.round((lastPass.passT - lastPass.planned) / 60000) : null;
+    if (mine && mine.passed) {
+      s += `. לפי הנתונים האוטובוס של ${ilHM(new Date(r.t))} כבר עבר בתחנה`;
+    } else if (mine && mine.moved) {
+      const ago = Math.max(0, Math.round((now - mine.last.t) / 60000));
+      const road = mine.last.m * ROAD_FACTOR;
+      const est = Math.max(1, Math.round(road / METERS_PER_MIN - ago));
+      s += `, צפוי בערך ${minutesWord(est)}. לפי הלוח ${minutesWord(mins)}. לפני ${ago} דקות האוטובוס היה במרחק של כ ${road >= 1000 ? (Math.round(road / 500) / 2 + ' קילומטר').replace('.5', ' וחצי') : Math.round(road / 100) * 100 + ' מטר'} נסיעה מהתחנה`;
+    } else if (late !== null && late >= 3) {
+      s += `, צפוי בערך ${minutesWord(mins + late)}. לפי הלוח ${minutesWord(mins)}, אבל האוטובוס הקודם בקו הזה עבר כאן באיחור של ${late} דקות`;
+    } else {
+      s += `, לפי הלוח ${minutesWord(mins)}`;
+      if (late !== null) s += '. האוטובוס הקודם בקו הזה עבר כאן בזמן';
     }
     const st = rel && rel[r.line] && rel[r.line][ilParts(new Date(r.t)).hour];
-    if (st && st.p >= 2) s += st.s === st.p ? '. בשבוע האחרון כל הנסיעות בשעה הזו נראו בכביש'
-      : `. בשבוע האחרון בשעה הזו נראו בכביש רק ${st.s} מתוך ${st.p} נסיעות`;
+    // אמינות נאמרת רק כשיש בעיה, כדי לקצר את השיחה
+    if (st && st.p >= 2 && st.s < st.p) s += `. שימו לב: בשבוע האחרון בשעה הזו נראו בכביש רק ${st.s} מתוך ${st.p} נסיעות`;
     text.push(s);
   }
   return { ok: true, name: day.name, text };
@@ -248,7 +326,15 @@ async function changes(code, now) {
   const count = rows => rows.reduce((m, r) => { (m[r.line] ??= { n: 0, dest: r.dest }).n++; return m; }, {});
   const a = count(today), b = count(before);
   const text = [`תחנה ${name}. השוואה בין היום לאותו יום בשבוע שעבר`];
-  const gone = Object.keys(b).filter(k => !a[k]);
+  let gone = Object.keys(b).filter(k => !a[k]);
+  // קו שחסר בלוח של היום אבל אוטובוסים שלו עברו בתחנה היום: חוסר במאגר, לא שינוי
+  if (gone.length && (a0 || b0).lat) {
+    const refOf = Object.fromEntries(before.map(r => [r.line, r.ref]));
+    try {
+      const seen = await seenAtStopToday(a0 || b0, gone.map(k => refOf[k]), date, now);
+      gone = gone.filter(k => !seen.has(refOf[k]));
+    } catch (e) { /* בלי בדיקה: מדווחים בזהירות */ }
+  }
   const added = Object.keys(a).filter(k => !b[k]);
   const fewer = Object.keys(a).filter(k => b[k] && a[k].n <= b[k].n * 0.7);
   const more = Object.keys(a).filter(k => b[k] && a[k].n >= b[k].n * 1.3 && a[k].n - b[k].n >= 3);
@@ -256,7 +342,8 @@ async function changes(code, now) {
   for (const k of fewer) text.push(`בקו ${k} פחות נסיעות היום: ${a[k].n} במקום ${b[k].n}`);
   for (const k of added) text.push(`קו ${k} לכיוון ${a[k].dest} עוצר היום בתחנה, ובשבוע שעבר לא עצר`);
   for (const k of more) text.push(`בקו ${k} יותר נסיעות היום: ${a[k].n} במקום ${b[k].n}`);
-  if (text.length === 1) text.push(`אין שינויים. היום עוצרים בתחנה ${Object.keys(a).length} קווים, כמו בשבוע שעבר`);
+  const n = new Set([...Object.keys(a), ...Object.keys(b)].filter(k => !gone.includes(k))).size;
+  if (text.length === 1) text.push(`אין שינויים. היום עוצרים בתחנה ${n === 1 ? 'קו אחד' : n + ' קווים'}, כמו בשבוע שעבר`);
   else text.push('ייתכן שינוי בגלל חג או אירוע. מומלץ לבדוק גם בשלט התחנה');
   return { ok: true, name, text };
 }
