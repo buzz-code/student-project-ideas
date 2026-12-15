@@ -1,0 +1,15 @@
+# קו הנוסע: שרת אחד לטלפון (נתיב /yemot) ולאתר. הנתונים ב-volume בשם kav-data.
+services:
+  kav-hanosea:
+    build: .
+    image: kav-hanosea:latest
+    restart: unless-stopped
+    environment:
+      LINE_KEY: ${LINE_KEY:?LINE_KEY is required}
+    volumes:
+      - kav-data:/data
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+
+volumes:
+  kav-data:
