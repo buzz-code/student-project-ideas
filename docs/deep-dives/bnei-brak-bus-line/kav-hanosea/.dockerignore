@@ -1,6 +1,0 @@
-.git
-.env
-*.db
-dist
-scripts
-README.md
