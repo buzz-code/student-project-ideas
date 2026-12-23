@@ -96,7 +96,9 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null }
   }
 
   // 3. Read the first page of the most promising threads (1 request each).
-  const todo = rows.filter(r => r.pain && !r.sticky).sort((a, b) => b.replies - a.replies).slice(0, read);
+  let todo = rows.filter(r => r.pain && !r.sticky).sort((a, b) => b.replies - a.replies).slice(0, read);
+  // Nothing looked like a pain: read a few busy threads anyway, to test reading posts.
+  if (!todo.length) todo = rows.filter(r => !r.sticky).sort((a, b) => b.replies - a.replies).slice(0, Math.min(5, read));
   for (const r of todo) {
     try {
       const d = await page(new URL(r.url).pathname);
@@ -116,6 +118,8 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null }
   const blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n') + '\n'], { type: 'application/jsonl' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `pains-prog-trial-${new Date().toISOString().slice(0, 10)}.jsonl` });
   document.body.append(a); a.click(); a.remove();
-  return { requests, threads: rows.length, withText };
+  const report = { requests, threads: rows.length, withText, perForum, allForums: all.map(f => f.name) };
+  console.log('All forum names (copy this list back):', JSON.stringify(report.allForums));
+  return report;
 };
 console.log('Ready. Run: await progTrial()');
