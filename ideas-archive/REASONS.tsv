@@ -1,4 +1,3 @@
-a11y-tree-diff	כלי CI למפתחים
 a4-cheatsheet-fit	לא מספיק רלוונטי לקהל
 absence-notes-thresholds	לא ממוקד בקהל, נישה או כפילות
 absorption-coordinator-caseboard	לא מרכזי לקהל היעד
@@ -12,7 +11,6 @@ accessible-stop-coverage	עיתונות נתונים, לא לקהל
 accommodation-vault	HR ארגוני, נישה
 accountant-confirmation-letters-desk	לא רלוונטי לקהל היעד
 accounting-office-deadline-load	לא רלוונטי לקהל היעד
-actions-cache-miss-audit	כלי מפתחים, לא לקהל
 adapted-materials-team-library	נישה
 address-csv-cleaner	לוגיסטיקה של חברות גדולות
 adhd-semester-plan-support-center	לא רלוונטי לקהל היעד
@@ -21,35 +19,27 @@ adult-bagrut-shift-planner	שולי לקהל או קטן מדי
 adult-clothing-swap-day	שולי לקהל או קטן מדי
 adult-coder-exercise-journal	שולי לקהל או קטן מדי
 advisor-comments-across-drafts	לא רלוונטי לקהל היעד
-affected-tests-ci	DevOps
 after-hours-work-snooze	לא מרכזי לקהל היעד
 after-school-dismissal-board	לא רלוונטי לקהל היעד
 agency-fair-share-orders	לא ממוקד בקהל, נישה או כפילות
-agent-context-xray	קהל מפתחים או מחקר, לא רלוונטי
-agent-trace	נישה טכנית למפתחים
-agorot-fuzzer	כלי למפתחים, לא לקהל
 agronomist-visit-recommendations	חקלאות
-ai-package-hallucination-check	קהל מפתחים או מחקר, לא רלוונטי
 airport-pickup-dispatch	לא ממוקד בקהל, נישה או כפילות
 alarm-tone-notifier	נישה, לא מתאים לקהל
 alert-area-bridge	קהל מפתחים או מחקר, לא רלוונטי
 algebra-step-checker	לא רלוונטי מספיק לקהל היעד
 algebra-steps-engine	קשה מאוד, פחות רלוונטי
 aliyah-roots-documents-file	לא מרכזי לקהל היעד
-allocation-mock	כלי למפתחים
 alt-text-audit	כפילות או נישה מקצועית
 alt-text-coach	נישה טכנית
 analyst-extract-pii-check	לא רלוונטי לקהל היעד
 ancestors-graves-visit-list	לא מרכזי לקהל היעד
 anniversary-album-collect	לא מרכזי לקהל היעד
-answer-source-checker	קהל מפתחים או מחקר, לא רלוונטי
 apartment-breaker-simulator	קטן ונישתי
 apartment-by-family-commutes	שולי לקהל או קטן מדי
 apartment-house-book	לא מרכזי לקהל היעד
 apartment-move-command-center	לא ממוקד לקהל היעד
 apartment-thermal-model-notebook	שולי לקהל או קטן מדי
 apartment-wheelchair-fit	פחות רלוונטי לקהל היעד
-api-drift-har	כלי למפתחים, לא לקהל
 apiary-voice-inspections	לא רלוונטי לקהל היעד
 appliance-lifetime-cost-extension	שולי לקהל או קטן מדי
 appliance-panel-read-aloud	שולי לקהל או קטן מדי
@@ -61,11 +51,9 @@ aquarium-test-strip-reader	שולי לקהל או קטן מדי
 archive-inquiries-reproductions-desk	לא רלוונטי לקהל היעד
 archive-photos-research-organizer	לא רלוונטי לקהל היעד
 archive-scan-batch-qa	לא ממוקד בקהל, נישה או כפילות
-aria-live-race-test	כלי למפתחים, לא לקהל
 arnona-discount-tables	כפילות של הנחת ארנונה
 artist-palette-timeline	לא ממוקד לקהל היעד
 ask-csv-with-n	קהל מפתחים או מחקר, לא רלוונטי
-assignment-tests-health	לא ממוקד בקהל, נישה או כפילות
 assisted-living-compare-family	לא ממוקד לקהל היעד
 atbash-cipher-club	שולי לקהל או קטן מדי
 attendance-sheets-funder-reports	לא רלוונטי לקהל היעד
@@ -76,7 +64,6 @@ aunts-recipe-collector-bot	לא מרכזי לקהל היעד
 authority-call-notebook	לא מרכזי לקהל היעד
 authority-sites-a11y	קהל מפתחים או מחקר, לא רלוונטי
 backflow-test-rounds	לא ממוקד בקהל, נישה או כפילות
-backport-planner-lts	DevOps
 backyard-drip-irrigation-planner	שולי לקהל או קטן מדי
 backyard-fruit-surplus-share	שולי לקהל או קטן מדי
 bader-ofer-lab	לא ממוקד לקהל היעד
@@ -102,16 +89,8 @@ before-the-bin-furniture-bot	שולי לקהל או קטן מדי
 behavior-abc-log	לא מרכזי לקהל היעד
 bench-route-walk	לא ממוקד לקהל היעד
 benyehuda-to-read	לא מספיק רלוונטי לקהל
-bidi-doctor	כלי למפתחים
 bidi-fixer	פחות רלוונטי לקהל היעד
 bidi-guard	פחות רלוונטי לקהל היעד
-bidi-hebrew-comment-lint	כלי מפתחים, לא לקהל
-bidi-playground	לא ממוקד לקהל היעד
-bidi-string-lint	כלי למפתחים, לא לקהל
-bidi-string-preview	קהל מפתחים או מחקר, לא רלוונטי
-bidi-visual-lint	קהל מפתחים או מחקר, לא רלוונטי
-bidilint-cli	כלי מפתחים, לא לקהל
-big-o-guesser	כלי CI למפתחים
 big-o-measure	קורס אקדמי או נישה
 bike-gaps	תחבורה עירונית, נישה
 bike-lane-gap-finder	לא רלוונטי לקהל
@@ -152,17 +131,13 @@ bundle-miner	פחות רלוונטי לקהל היעד
 bus-bunching-live	כלי לעירייה, לא לקהל
 bus-bunching-sim	לא מספיק רלוונטי לקהל
 bus-charter-driver-hours-dispatch	נישה תפעולית
-bus-factor-lens	כלי למפתחים
 bus-last-departure	לא ממוקד לקהל היעד
 bus-leave-now	תחבורה עירונית, נישה
 bus-nap-wake-alarm	שולי לקהל או קטן מדי
 bus-stop-shade	נתוני ממשל, לא לקהל
 bus-stop-spacing-audit	לא רלוונטי מספיק לקהל היעד
 business-licensing-casework	לא רלוונטי לקהל היעד
-cache-eviction-sim	כלי למפתחים, לא לקהל
 cache-locality-lab	קורס אקדמי או נישה
-cache-miss-detective	כלי מפתחים, לא לקהל
-cache-size-curve	כלי למפתחים, לא לקהל
 cafe-shift-heatmap	לא מספיק רלוונטי לקהל
 calculus-solution-step-check	אקדמי
 calendar-blocks	פחות רלוונטי לקהל היעד
@@ -175,7 +150,6 @@ capstone-project-matching	לא מרכזי לקהל היעד
 car-rental-abroad-fee-check	שולי לקהל או קטן מדי
 card-fx-fee-audit	פחות רלוונטי לקהל היעד
 career-center-cv-clinic	מרכז קריירה אקדמי
-career-switch-vscode-coach	לא מרכזי לקהל היעד
 caregiver-agency-permits-tracker	לא ממוקד בקהל, נישה או כפילות
 caregiver-agency-visits-placements	לא רלוונטי לקהל היעד
 carrier-choice-per-parcel	כפול, נישה
@@ -196,15 +170,9 @@ chart-alt-text-hebrew	נתונים ממשלתיים, קהל מקצועי
 chart-lie-linter	לא ממוקד לקהל היעד
 chart-to-melody-lib	ספרייה למפתחים
 chat-shifts-parser	לא מספיק רלוונטי לקהל
-chatbot-hebrew-fuzz	לא ממוקד לקהל היעד
 checkdigit-error-lab	לא רלוונטי מספיק לקהל היעד
 chem-storage-check	מעבדות, נישה
 child-development-intake-file	נישה מקצועית
-ci-critical-path	כלי למפתחים, לא לקהל
-ci-failure-cause-triage	DevOps
-ci-minutes-ledger	לא ממוקד בקהל, נישה או כפילות
-ci-slowdown-bisect	כלי מפתחים, לא לקהל
-ci-time-sink	קהל מפתחים או מחקר, לא רלוונטי
 cipher-trail-generator	לא רלוונטי מספיק לקהל היעד
 city-council-street-digest	לא מרכזי לקהל היעד
 city-hotline-ticket-keeper	לא מרכזי לקהל היעד
@@ -238,20 +206,15 @@ clinic-whatsapp-inbox	לא רלוונטי לקהל היעד
 clinical-placement-hours	לא רלוונטי לקהל היעד
 clippings-idea-graph	לא ממוקד לקהל היעד
 clock-lab	מערכות מבוזרות, אקדמי
-clock-skew	קהל מפתחים או מחקר, לא רלוונטי
 co-essay-crdt	תיכון כללי, מסובך
-code-reviewer-routing	DevOps
 cohort-deadline-board	לא ממוקד בקהל, נישה או כפילות
 cohort-notes-by-syllabus	לא ממוקד בקהל, נישה או כפילות
 coin-token-collection-gaps	לא מרכזי לקהל היעד
 cold-chain-log	לא ממוקד לקהל היעד
 cold-route-load-plan	לוגיסטיקה
-collation-order-test	קהל מפתחים או מחקר, לא רלוונטי
 collection-files-next-action	לא רלוונטי לקהל היעד
 colony-counter	מעבדות מחקר
-colorblind-gate-for-games	קהל מפתחים או מחקר, לא רלוונטי
 colorblind-transit-map	כלי למעצבים, קטן
-commit-archaeology	קהל מפתחים או מחקר, לא רלוונטי
 committee-resident-issues	לא רלוונטי לקהל היעד
 community-center-discount-requests	לא רלוונטי לקהל היעד
 community-center-instructor-pay	לא רלוונטי לקהל היעד
@@ -280,7 +243,6 @@ confusable-identifier-lint	נישה טכנית לארגונים
 consent-banner-tester	כלי למפתחים
 construction-waste-vs-permit	לא ממוקד בקהל, נישה או כפילות
 consumer-compensation-tracker	לא ממוקד לקהל היעד
-context-budget-packer	קהל מפתחים או מחקר, לא רלוונטי
 contract-clause-variants	לא רלוונטי מספיק לקהל היעד
 contract-reader-olim	לא מרכזי לקהל היעד
 contractor-guarantees-insurance	לא ממוקד בקהל, נישה או כפילות
@@ -293,7 +255,6 @@ council-decisions-followup	לא רלוונטי לקהל היעד
 council-settlement-status-picture	לא רלוונטי לקהל היעד
 council-video-search	לא רלוונטי
 courier-invoice-cod-audit	נישה
-course-devcontainer-kit	קורסי תכנות, נישה
 course-forum-past-answers	לא רלוונטי לקהל היעד
 course-glossary-he-ar-en	אקדמי
 course-grading-policy-language	לא רלוונטי לקהל היעד
@@ -304,16 +265,10 @@ court-deadline-api	נישה משפטית או אזרחית
 court-deadline-docketing	לא רלוונטי לקהל היעד
 court-recess-deadlines	לא ממוקד לקהל היעד
 credit-data-report-explainer	לא ממוקד לקהל היעד
-cron-collision	קהל מפתחים או מחקר, לא רלוונטי
-cron-dst-trap	כלי למפתחים, לא לקהל
-cron-holiday-check	קהל מפתחים או מחקר, לא רלוונטי
-cron-load	כלי מפתחים, לא לקהל
-cron-shabbat-check	כלי מפתחים, לא לקהל
 crossing-time-audit	פחות רלוונטי לקהל היעד
 csa-farm-weekly-boxes	לא מרכזי לקהל היעד
 csp-learner	נישה טכנית לארגונים
 csp-recorder	אבטחת אתרים, מפתחים
-css-dead-weight	כלי למפתחים, לא לקהל
 csv-lede-finder	לא מספיק רלוונטי לקהל
 csv-schema-drift	לא ממוקד לקהל היעד
 culture-basket-scheduling	לא ממוקד בקהל, נישה או כפילות
@@ -325,7 +280,6 @@ daily-cycle-catchup-bot	שולי לקהל או קטן מדי
 dangling-dns-check	נישה טכנית לארגונים
 dashboard-light-explainer	שולי לקהל או קטן מדי
 data-request-desk-query-memory	ארגוני נתונים
-dataframe-row-flow	כלי למפתחים, לא לקהל
 datagov-freshness	לא ממוקד לקהל היעד
 datagov-to-sqlite	כלי נתונים טכני
 dataset-cite-check	לא מספיק רלוונטי לקהל
@@ -338,9 +292,6 @@ deal-price-check	לא רלוונטי מספיק לקהל היעד
 degree-audit-catalog-rules	לא ממוקד בקהל, נישה או כפילות
 delivery-platform-payout-check	נישה למסעדות חילוניות
 dependent-care-tax-credit-cli	לא ממוקד לקהל היעד
-deploy-window-gate	כלי מפתחים, לא לקהל
-dept-project-hosting	לא ממוקד בקהל, נישה או כפילות
-design-nudge	כלי מפתחים, לא לקהל
 dev-db-subset-mask	DevOps
 dice-dsl	צעצוע לכיתה
 dig-finds-register	לא ממוקד בקהל, נישה או כפילות
@@ -350,7 +301,6 @@ discovery-review-hebrew	לא רלוונטי לקהל היעד
 dna-alignment-board	קורס אקדמי
 dock-door-queue	לא ממוקד לקהל היעד
 dock-gate-replay	לוגיסטיקה של חברות גדולות
-docker-cache-replay	כלי למפתחים, לא לקהל
 dog-garden-walk-coverage	לא רלוונטי מספיק לקהל היעד
 dog-label-check	חיות מחמד, לא רלוונטי לקהל
 dog-walk-shade-loop	לא רלוונטי מספיק לקהל היעד
@@ -360,7 +310,6 @@ doodle-guess-offline	לא ממוקד לקהל היעד
 door-to-door-access	לא מספיק רלוונטי לקהל
 download-folder-learner	לא מספיק רלוונטי לקהל
 downloads-sorter	פחות רלוונטי לקהל היעד
-downstream-breakage-radar	לא מרכזי לקהל היעד
 draft-number-provenance	קהל מפתחים או מחקר, לא רלוונטי
 drip-irrigation-simulator	תחביב, לא מרכזי
 drip-pressure-check	לא ממוקד לקהל היעד
@@ -371,9 +320,7 @@ driving-lesson-maneuver-routes	לא קהל היעד
 driving-school-lead-matching	לא קהל היעד
 driving-school-test-readiness	לא קהל היעד
 drug-recall-stock-matcher	בתי מרקחת, נישה
-dst-boundary-fuzzer	כלי למפתחים, לא לקהל
 dst-gap	פחות רלוונטי לקהל היעד
-dst-tester	קהל מפתחים או מחקר, לא רלוונטי
 dyslexia-email-spellcheck-he	לא ממוקד לקהל היעד
 ear-memory-game-staircase	לא רלוונטי מספיק לקהל היעד
 easy-hebrew-check	כפילות או נישה מקצועית
@@ -393,11 +340,8 @@ emergency-team-hourly-coverage	לא רלוונטי לקהל היעד
 emergency-volunteer-shifts	לא רלוונטי לקהל היעד
 employment-center-job-matching	לא רלוונטי לקהל היעד
 energy-budget-week-planner	לא רלוונטי לקהל היעד
-env-config-drift	לא ממוקד בקהל, נישה או כפילות
-env-drift-checker	כלי למפתחים, לא לקהל
 errands-on-commute	שולי לקהל או קטן מדי
 error-budget-notebook	קורס אקדמי או נישה
-error-slice-finder	נישה טכנית למפתחים
 escape-room-balancer	לא ממוקד לקהל היעד
 ev-queue-sim	רכב חשמלי, נישה
 ev-switch-from-our-trips	שולי לקהל או קטן מדי
@@ -466,17 +410,12 @@ fishtank-pid-lab	תחביב נישתי
 fitts-click-lab	כלי UX למפתחים
 fitts-hand-lab	פחות רלוונטי לקהל היעד
 fixed-delivery-days-by-zone	לוגיסטיקה נישתית
-flakehunt-cli	כלי מפתחים, לא לקהל
-flaky-bisect	קהל מפתחים או מחקר, לא רלוונטי
-flaky-same-sha	כלי למפתחים, לא לקהל
-flaky-test-clusters	כלי למפתחים, לא לקהל
 flash-flood-route-check	פחות רלוונטי לקהל היעד
 flash-safe-check	נישה, לא מתאים לקהל
 fleet-fines-tolls	ציי רכב, נישה
 fleet-safety-officer-file	נישה מקצועית
 flight-connection-risk	טיסות, נישה
 flight-trouble-claims-bot	שולי לקהל או קטן מדי
-float-lens	כלי למפתחים, לא לקהל
 focus-block-finder	קורס אקדמי או נישה
 focus-gaps	לא רלוונטי מספיק לקהל היעד
 focus-order-map	כלי למפתחים
@@ -524,7 +463,6 @@ gel-ladder-sizer	מעבדות מחקר, לא לקהל
 genealogy-record-clipper	לא מרכזי לקהל היעד
 general-disability-claim-file	לא ממוקד לקהל היעד
 geojson-itm-lint	לא מספיק רלוונטי לקהל
-ghost-todo	קהל מפתחים או מחקר, לא רלוונטי
 gig-real-hourly-cli	לא מרכזי לקהל היעד
 git-survival-share	לא מספיק רלוונטי לקהל
 gitgut	לא רלוונטי מספיק לקהל היעד
@@ -562,7 +500,6 @@ grundy-class-duel	לא רלוונטי מספיק לקהל היעד
 gtfs-changes-municipal	נישה
 gtfs-diff-cli	תשתית תחבורה, נישה
 gtfs-footfall-shifts	מורכב ונישתי
-gtfs-next-sdk	ספרייה למפתחים
 guests-stricter-kashrut-host	שולי לקהל או קטן מדי
 guide-coop-assignment	לא מרכזי לקהל היעד
 guide-day-replanner	לא מרכזי לקהל היעד
@@ -570,7 +507,6 @@ guide-option-holds-diary	מורי דרך, נישה
 hall-echo-check	פחות רלוונטי לקהל היעד
 hands-on-exhibit-faults-priority	לא ממוקד בקהל, נישה או כפילות
 handyman-recs-from-chat	שולי לקהל או קטן מדי
-har-what-if-replay	קהל מפתחים או מחקר, לא רלוונטי
 harvest-day-plan	חקלאות
 health-export-sleep-midpoint	לא ממוקד לקהל היעד
 hearing-coverage-assignment	לא רלוונטי לקהל היעד
@@ -583,45 +519,34 @@ hebrew-address-delivery-triage	לוגיסטיקה נישתית
 hebrew-address-normalizer	פחות רלוונטי לקהל היעד
 hebrew-aware-translation-memory	לא רלוונטי לקהל היעד
 hebrew-bidi-doctor	פחות רלוונטי לקהל היעד
-hebrew-bidi-lint	כלי למפתחים, לא לקהל
 hebrew-caption-linter	כפילות או נישה מקצועית
 hebrew-catalog-search-wasm	פחות רלוונטי לקהל היעד
 hebrew-cipher-breaker	לא רלוונטי מספיק לקהל היעד
 hebrew-crossword-filler	כפילות של דפי תרגול
 hebrew-csv-rescue	עיתונות נתונים, לא לקהל
-hebrew-customer-entity-resolution	ארגוני
-hebrew-date-phrase-parser	קהל מפתחים או מחקר, לא רלוונטי
 hebrew-deadline-ext	כפילות של הודעות בית ספר
 hebrew-echo-finder	פחות רלוונטי לקהל היעד
-hebrew-font-fallback	כלי למפתחים, לא לקהל
 hebrew-forms-native-language	לא ממוקד בקהל, נישה או כפילות
 hebrew-glyph-audit	פחות רלוונטי לקהל היעד
 hebrew-kern-heatmap	לא מספיק רלוונטי לקהל
 hebrew-kitchen-units-lib	שולי לקהל או קטן מדי
 hebrew-lecture-subtitles	לא רלוונטי לקהל היעד
-hebrew-llm-output-linter	קהל מפתחים או מחקר, לא רלוונטי
 hebrew-manuscript-collation	לא ממוקד בקהל, נישה או כפילות
-hebrew-numbers-lib	כלי מפתחים, לא לקהל
 hebrew-ocr-repair	מורשת וארכיון, עניין מצומצם
 hebrew-open-answers-grouping	לא רלוונטי לקהל היעד
 hebrew-opening-hours-parser	פחות רלוונטי לקהל היעד
 hebrew-product-search	לא רלוונטי מספיק לקהל היעד
-hebrew-rag-chunker	קהל מפתחים או מחקר, לא רלוונטי
 hebrew-readability	לא רלוונטי מספיק לקהל היעד
-hebrew-regex-lint	לא ממוקד לקהל היעד
 hebrew-research-corpus-concordance	לא ממוקד בקהל, נישה או כפילות
 hebrew-root-detective	לא רלוונטי מספיק לקהל היעד
 hebrew-root-flow	לא מספיק רלוונטי לקהל
 hebrew-shop-search-service	נישה
-hebrew-string-inspector	כלי מפתחים, לא לקהל
 hebrew-subtitle-qc-desk	לא ממוקד בקהל, נישה או כפילות
 hebrew-term-hover	מאמרים אקדמיים באנגלית
 hebrew-text-adventure-engine	לא רלוונטי מספיק לקהל היעד
 hebrew-text-diff	נישה משפטית או אזרחית
 hebrew-text-difficulty	פחות רלוונטי לקהל היעד
-hebrew-token-cost-lab	קהל מפתחים או מחקר, לא רלוונטי
 hebrew-typing-coach	שולי לקהל או קטן מדי
-hebrew-ui-strings-ci-check	לא ממוקד בקהל, נישה או כפילות
 hebrew-word-level-lens	פחות רלוונטי לקהל היעד
 helsinki-consent-tracker	לא רלוונטי לקהל היעד
 heritage-access-audit	כפילות או נישה מקצועית
@@ -632,7 +557,6 @@ hike-by-bus-planner	לא ממוקד בקהל, נישה או כפילות
 hike-plan-home-contact	שולי לקהל או קטן מדי
 hike-turnaround	לא רלוונטי מספיק לקהל היעד
 hiking-time-learner	פנאי, נישה
-hint-not-answer-homework-bot	שולי לקהל או קטן מדי
 history-secrets	אבטחת קוד, מפתחים
 hol-hamoed-crowd-planner	שולי לקהל או קטן מדי
 holiday-aware-metric-alerts	לא ממוקד בקהל, נישה או כפילות
@@ -672,21 +596,15 @@ household-money-desk	כפילות של שולחן החשבונות
 household-papers-keep-or-shred	לא מרכזי לקהל היעד
 hplc-peak-lab	מעבדות מחקר, לא לקהל
 hw-similarity-casebook	לא ממוקד בקהל, נישה או כפילות
-icon-set-outliers	כלי מפתחים, לא לקהל
 ics-weather-annotator	פחות רלוונטי לקהל היעד
 icu-hebrew-plural	לא רלוונטי מספיק לקהל היעד
 identity-fuzzer	לא מספיק רלוונטי לקהל
-il-dst-tests	קהל מפתחים או מחקר, לא רלוונטי
-il-money	קהל מפתחים או מחקר, לא רלוונטי
-il-test-data-kit	כלי למפתחים, לא לקהל
-il-validators-api	ספרייה למפתחים
 immigrant-form-profile-filler	לא מרכזי לקהל היעד
 import-landed-cost-file	כפול, נישה ליבואנים
 import-shipments-landed-cost	כפול, יבואנים
 in-kind-donation-valuation-donor-report	לא ממוקד בקהל, נישה או כפילות
 inat-class-checklist	טיול טבע, נישה
 incident-debrief-from-whatsapp	לא ממוקד בקהל, נישה או כפילות
-incident-timeline	קהל מפתחים או מחקר, לא רלוונטי
 incoming-mail-to-case	נישה משרדית משפטית
 incoming-tour-costing-seasons	תיירות נכנסת
 index-whatif	לא ממוקד לקהל היעד
@@ -694,17 +612,13 @@ inkind-donation-valuation	לא ממוקד בקהל, נישה או כפילות
 installments-real-interest	לא ממוקד לקהל היעד
 interleaving-explorer	לא רלוונטי מספיק לקהל היעד
 invoice-pdf-a11y	נישה רגולטורית
-israel-dst-bug-finder	כלי מפתחים, לא לקהל
 israel-map-quiz-from-list	שולי לקהל או קטן מדי
 israeli-fake-data-api	נישה טכנית לארגונים
-israeli-form-fuzzer	קהל מפתחים או מחקר, לא רלוונטי
-issue-repro-bisect	לא רלוונטי לקהל היעד
 itinerary-opening-hours	פנאי, פחות מרכזי
 itm-wgs-geojson-check	לא מספיק רלוונטי לקהל
 jetlag-planner	נישה
 job-ad-gender-fix	פחות רלוונטי לקהל היעד
 job-ad-snapshot-extension	לא מרכזי לקהל היעד
-job-digest-ranker-cli	לא מרכזי לקהל היעד
 job-offer-whole-package	לא מרכזי לקהל היעד
 k-anon-lens	נישה של פרטיות נתונים
 kanban-forecast	לא רלוונטי מספיק לקהל היעד
@@ -731,7 +645,6 @@ kv-crash-lab	לא רלוונטי מספיק לקהל היעד
 lab-chem-permit-inventory	לא רלוונטי לקהל היעד
 lab-data-catalog	לא רלוונטי לקהל היעד
 lab-error-budget	מעבדות מחקר, לא לקהל
-lab-gpu-queue	לא רלוונטי לקהל היעד
 lab-grant-budget	לא רלוונטי לקהל היעד
 lab-instrument-booking-quota	לא מרכזי לקהל היעד
 lab-measurement-notebook	לא ממוקד בקהל, נישה או כפילות
@@ -739,7 +652,6 @@ lab-plasmid-primer-registry	לא ממוקד בקהל, נישה או כפילות
 lab-qc-trending	מעבדות
 lab-sample-lineage-tracker	לא מרכזי לקהל היעד
 lab-supplier-quote-orders	לא מרכזי לקהל היעד
-label-suspicious	פחות רלוונטי לקהל היעד
 labor-claim-from-payslips	כלי משפטי מקצועי, לא לקהל היעד
 landlord-repair-request-bot	לא מרכזי לקהל היעד
 landmark-directions	נישה
@@ -773,18 +685,13 @@ life-story-interview-rounds	לא מרכזי לקהל היעד
 line-gossip-reports	כפילות תלונות תחבורה
 link-treasure-hunt	לא רלוונטי מספיק לקהל היעד
 link-xray	כפילות לשומר דיגיטלי
-lint-by-example	קהל מפתחים או מחקר, לא רלוונטי
 live-captioning-classroom	לא רלוונטי לקהל היעד
 live-hebrew-captions-hall	טכני ולא רלוונטי
 live-qa	פחות מתאים לקהילה
-llm-markdown-sanitizer	קהל מפתחים או מחקר, לא רלוונטי
 local-archive-search	לא רלוונטי לקהל היעד
 local-events-listings-desk	לא רלוונטי לקהל היעד
 local-newsroom-tips-desk	עיתונות
 local-plan-objection-kit	לא מרכזי לקהל היעד
-log-clock-skew	כלי למפתחים, לא לקהל
-log-line-locator	קהל מפתחים או מחקר, לא רלוונטי
-log-redactor-local	כלי מפתחים, לא לקהל
 log-sieve	ניהול שרתים, נישה
 longitudinal-study-wave-manager	לא ממוקד בקהל, נישה או כפילות
 lookalike-domain-api	אבטחה, נישה
@@ -812,18 +719,14 @@ memory-day-orientation-bot	לא ממוקד לקהל היעד
 menu-one-source-all-channels	לא רלוונטי לקהל היעד
 message-xray	כפילות של בודק הודעות עוקץ
 meter-appliance-steps	כפילות של חשבון חשמל
-metric-definition-conflicts	לא רלוונטי לקהל היעד
 microscope-scale-bar	מעבדות מחקר, לא לקהל
 midpoint-bot	קטן, לא נחוץ
-migration-lock-estimate	קהל מפתחים או מחקר, לא רלוונטי
-migration-rollout-pilot	לא ממוקד בקהל, נישה או כפילות
 ministry-circulars-tracker	לא רלוונטי לקהל היעד
 minor-accident-claim-file	שולי לקהל או קטן מדי
 mishnayot-division-bot	שולי לקהל או קטן מדי
 missed-bus-trips-local-report	לא ממוקד בקהל, נישה או כפילות
 missed-transfer-finder	לא רלוונטי מספיק לקהל היעד
 mixed-timezone-warning	פחות רלוונטי לקהל היעד
-modbus-fault-simulator	כלי למפתחים, לא לקהל
 monday-context-restore	לא מספיק רלוונטי לקהל
 monthly-csv-unit-drift	נתונים ממשלתיים, קהל מקצועי
 mortgage-refinance-sim	לא ממוקד לקהל היעד
@@ -887,7 +790,6 @@ nurse-shift-swap-chains	בית חולים
 nurse-training-compliance	בית חולים
 nursery-sowing-schedule	לא רלוונטי לקהל היעד
 offer-commute-compare	לא רלוונטי מספיק לקהל היעד
-office-brief-memory	משרד עורכי דין, מורכב ונישתי
 official-bilingual-concordance	אקדמי
 offline-gate-tickets	פחות רלוונטי לקהל היעד
 offline-tour-tiles	תנועות נוער, לא רלוונטי
@@ -908,7 +810,6 @@ olim-group-answers-base	לא ממוקד בקהל, נישה או כפילות
 olim-license-recognition-cases	לא ממוקד בקהל, נישה או כפילות
 olim-recipe-converter	שולי לקהל או קטן מדי
 on-screen-pointing-guide	לא מרכזי לקהל היעד
-oncall-alert-noise-digest	DevOps
 one-button-scan-keyboard	נישה, לא מתאים לקהל
 one-flat-rental-tax-lib	לא ממוקד לקהל היעד
 one-hand-layout	לא רלוונטי מספיק לקהל היעד
@@ -924,7 +825,6 @@ org-snapshot-diff	לא מספיק רלוונטי לקהל
 origami-fold-language	לא מרכזי לקהל היעד
 osm-israel-changeset-review	לא ממוקד בקהל, נישה או כפילות
 packing-house-lot-trace	לא רלוונטי לקהל היעד
-pagination-drift-test	כלי למפתחים, לא לקהל
 palette-cvd-check	כלי למעצבים
 pallet-layer-planner	לוגיסטיקה של חברות גדולות
 pallet-offer-decision	לא ממוקד בקהל, נישה או כפילות
@@ -971,7 +871,6 @@ pest-scouting-map	לא רלוונטי לקהל היעד
 pet-food-label-parser	לא ממוקד לקהל היעד
 pet-food-unit-price	חיות מחמד, לא רלוונטי לקהל
 pet-night-emergency-guide	לא מרכזי לקהל היעד
-pg-lock-timeline	קהל מפתחים או מחקר, לא רלוונטי
 pharmacy-hmo-claims-reconciliation	נישה לבתי מרקחת
 pharmacy-refill-readiness-deliveries	לא רלוונטי לקהל היעד
 pharmacy-returns-credit-chase	נישה
@@ -1005,8 +904,6 @@ poem-meter-scan	לא ממוקד לקהל היעד
 pottery-tap-test	לא רלוונטי מספיק לקהל היעד
 power-baseline	כפילות של רעיון חשמל אחר
 power-dependent-residents-outages	לא ממוקד בקהל, נישה או כפילות
-pr-reading-order	כלי למפתחים, לא לקהל
-pr-review-hours	כלי מפתחים, לא לקהל
 practice-sim	פחות רלוונטי לקהל היעד
 preschool-yard-shade	לא רלוונטי מספיק לקהל היעד
 preservation-list-permit-watch	לא ממוקד בקהל, נישה או כפילות
@@ -1019,8 +916,6 @@ private-tutor-mastery-plan	בגרות, פחות רלוונטי
 produce-price-dish-cost	לא מספיק רלוונטי לקהל
 promises-followup-desk	עיתונות
 promo-stack-solver	לא רלוונטי מספיק לקהל היעד
-prompt-ab-significance	קהל מפתחים או מחקר, לא רלוונטי
-prompt-guard-lab	לא ממוקד לקהל היעד
 prose-diff	כותבי תזה, נישה
 prose-diff-moves	פחות רלוונטי לקהל היעד
 protocol-compiler-lab	מעבדות מחקר
@@ -1040,7 +935,6 @@ quiz-wrong-answer-map	קורס אקדמי או נישה
 quota-checker-wasm	חקלאות וגינון, לא לקהל
 quote-source-finder	לא מספיק רלוונטי לקהל
 race-interleaving-lab	קורס אקדמי או נישה
-rag-trace	נישה טכנית למפתחים
 rain-path-lab	צעצוע, לא נחוץ
 rain-tank-sizing	לא רלוונטי מספיק לקהל היעד
 rate-limit-replay	נישה טכנית לארגונים
@@ -1048,8 +942,6 @@ ravkav-family-fare-check	שולי לקהל או קטן מדי
 reachable-vuln-alerts	DevOps
 reading-comfort-tuner	נישה, לא מתאים לקהל
 reading-settings-finder	נישה, לא מתאים לקהל
-readme-first-day	כלי מפתחים, לא לקהל
-readme-runner	קהל מפתחים או מחקר, לא רלוונטי
 real-duration-morning-routine	לא רלוונטי לקהל היעד
 realestate-deal-file	נישה למשרדי עורכי דין גדולים
 rebar-cut-plan	לא ממוקד לקהל היעד
@@ -1065,7 +957,6 @@ regex-backtrack-viz	נישה טכנית לארגונים
 regional-availability-desk	לא ממוקד בקהל, נישה או כפילות
 regional-open-this-week	לא ממוקד בקהל, נישה או כפילות
 registry-extracts-holdings-graph	לא ממוקד בקהל, נישה או כפילות
-regression-bisect-bot	לא ממוקד בקהל, נישה או כפילות
 remote-set-home-screen	לא מרכזי לקהל היעד
 renovation-job-costing	לא רלוונטי לקהל היעד
 renovation-moving-coordination	לא ממוקד בקהל, נישה או כפילות
@@ -1075,7 +966,6 @@ rental-hunt-extension	לא ממוקד לקהל היעד
 rental-portfolio-leases	לא רלוונטי לקהל היעד
 repair-cafe-intake-matcher	לא מרכזי לקהל היעד
 repeat-complaint-clusters	קהל מפתחים או מחקר, לא רלוונטי
-repo-week-story	כלי למפתחים בלבד
 report-cards-over-years-notebook	שולי לקהל או קטן מדי
 report-gap-reconciler	ארגוני
 reserve-duty-coverage-claims	לא מרכזי לקהל היעד
@@ -1092,7 +982,6 @@ retirement-monthly-income-notebook	לא ממוקד לקהל היעד
 retirement-year-notebook	לא ממוקד לקהל היעד
 retirement-year-planner	לא מרכזי לקהל היעד
 retraining-demand-compass	לא ממוקד בקהל, נישה או כפילות
-retry-amplifier	כלי למפתחים, לא לקהל
 returnable-crates-customer-ledger	נישה למפיצים
 reverse-raptor-last-bus	תחבורה עירונית, נישה
 revision-feedback-quality-log	לא ממוקד בקהל, נישה או כפילות
@@ -1107,13 +996,7 @@ roommates-flat-fair-split	לא מרכזי לקהל היעד
 roots-trip-old-town-planner	לא מרכזי לקהל היעד
 route-crash-exposure	לא רלוונטי מספיק לקהל היעד
 rsa-clock	לא מספיק רלוונטי לקהל
-rtl-bidi-lint	קהל מפתחים או מחקר, לא רלוונטי
-rtl-bug-spotter	כלי למפתחים
 rtl-deck-layout-after-translation	נישה
-rtl-flip-audit	קהל מפתחים או מחקר, לא רלוונטי
-rtl-render-linter	כלי למפתחים, לא לקהל
-rtl-visual-checks	לא רלוונטי לקהל היעד
-rtl-visual-regression	כלי מפתחים
 rumor-spread-lab	תוכן רשתות, לא מתאים
 saas-accounts-roster-diff	IT ארגוני
 safe-swim-today	פנאי, פחות מרכזי
@@ -1134,7 +1017,6 @@ school-test-load-calendar	לא מרכזי לקהל היעד
 school-trip-operator-file	נישה
 scout-hunt	פחות רלוונטי לקהל היעד
 scratch-version-history	לא רלוונטי מספיק לקהל היעד
-screen-popup-explainer-bot	לא מרכזי לקהל היעד
 screen-reader-transcript	כפילות או נישה מקצועית
 screens-off-wind-down	שולי לקהל או קטן מדי
 screenshot-contrast-scan	לא רלוונטי מספיק לקהל היעד
@@ -1165,8 +1047,6 @@ shared-files-exposure-review	IT
 shared-free-hours	קמפוס אוניברסיטאי, נישה
 shekel-coin-trainer	נישה, לא מתאים לקהל
 shelf-reading-by-phone	נישה צרה
-shell-macro-miner	כלי למפתחים, לא לקהל
-shell-patterns	כלי מפתחים, לא לקהל
 shelter-adoption-applications-matcher	כלבים, לא רלוונטי
 shelter-adoption-pipeline	לא ממוקד בקהל, נישה או כפילות
 shelter-catchment-readiness	לא רלוונטי לקהל היעד
@@ -1201,7 +1081,6 @@ simulated-electronics-kit	שולי לקהל או קטן מדי
 single-switch-keyboard	כפילות או נישה מקצועית
 site-entry-bookings	לא ממוקד בקהל, נישה או כפילות
 site-work-diary	בנייה
-slack-thread-for-line	כלי מפתחים, לא לקהל
 sleep-shift-planner	קהל משמרות נישתי
 slide-search-local	לא מספיק רלוונטי לקהל
 small-cell-guard	קהל מפתחים או מחקר, לא רלוונטי
@@ -1214,22 +1093,10 @@ special-ed-work-placements	נישה
 sped-team-meetings-scheduler	לא ממוקד בקהל, נישה או כפילות
 speech-assessment-report-builder	נישה מקצועית קלינית
 spray-log-waiting-days	לא רלוונטי לקהל היעד
-sprint-capacity-il	כלי למפתחים, לא לקהל
-sql-diff-fuzzer	קהל מפתחים או מחקר, לא רלוונטי
-sql-mutation-check	כלי מפתחים, לא לקהל
-sql-plan-visualizer	כלי למפתחים בלבד
-sql-plan-viz	כלי למפתחים, לא לקהל
 sql-twin-finder	לא מספיק רלוונטי לקהל
 sql-window-playground	קורס אקדמי או נישה
-sqlite-index-lab	כלי למפתחים, לא לקהל
-sqlite-loop-queries	כלי למפתחים, לא לקהל
-sqlite-plan-gate	כלי למפתחים, לא לקהל
-sqlite-plan-lens	כלי למפתחים, לא לקהל
 ssh-login-baseline	קהל מפתחים או מחקר, לא רלוונטי
-staging-env-queue	לא ממוקד בקהל, נישה או כפילות
-stale-flag-sweeper	לא ממוקד בקהל, נישה או כפילות
 stall-ledger-p2p	מסובך ונישתי
-state-machine-infer	קהל מפתחים או מחקר, לא רלוונטי
 station-lift-status	נישה תחבורתית
 stencil-bridge-maker	לא רלוונטי מספיק לקהל היעד
 step-free-rental-listing-check	לא ממוקד לקהל היעד
@@ -1263,10 +1130,8 @@ supplementary-plan-benefits	חופף להחזרי הקופה
 supplier-delay-drift	לא ממוקד לקהל היעד
 supplier-payment-run-withholding	לא רלוונטי לקהל היעד
 supplier-price-diff	כפילות של מחירי ספקים
-support-ticket-topic-coding	לא רלוונטי לקהל היעד
 surname-cross-script	מורשת וארכיון, עניין מצומצם
 surname-variants-matcher	מורשת וארכיון, עניין מצומצם
-survey-open-answers-codebook	לא ממוקד בקהל, נישה או כפילות
 suspicious-mail-desk	לא ממוקד בקהל, נישה או כפילות
 syllabus-to-calendar	ממוקד סטודנטים באוניברסיטה
 synagogue-ocr-qa	מורשת וארכיון, עניין מצומצם
@@ -1308,11 +1173,9 @@ tiny-cpu-pantry-game	לא רלוונטי מספיק לקהל היעד
 tips-split-payroll	מסעדות, לא קהל היעד
 tls-handshake-replay	מעבדת הצפנה, נישה
 toddler-day-trip-planner	שולי לקהל או קטן מדי
-tokenizer-xray	נישה טכנית למפתחים
 tour-day-preflight-check	לא ממוקד בקהל, נישה או כפילות
 tour-script-pacing	לא ממוקד לקהל היעד
 tour-supplier-settlement	לא ממוקד בקהל, נישה או כפילות
-tracking-plan-guard	לא ממוקד בקהל, נישה או כפילות
 trade-exam-commute-study	לא מרכזי לקהל היעד
 trail-sunset-start	לא ממוקד לקהל היעד
 trail-turnaround-time	לא רלוונטי מספיק לקהל היעד
@@ -1366,7 +1229,6 @@ vat-rounding-checker	פחות רלוונטי לקהל היעד
 vet-instructions-parser	חיות מחמד, לא רלוונטי
 village-parcel-room	יישובים, לא קהל היעד
 village-timetable-print-site	שולי לקהל או קטן מדי
-visual-diff-element	קהל מפתחים או מחקר, לא רלוונטי
 visual-hebrew-fixer	לא רלוונטי מספיק לקהל היעד
 viterbi-map-matcher	כפילות מיפוי נגיש
 vocab-coverage	לא רלוונטי מספיק לקהל היעד
@@ -1397,7 +1259,6 @@ water-gap-fill	גימיק בריאות משרדי
 weather-warning-calendar	לא רלוונטי מספיק לקהל היעד
 weaving-draft-lab	לא מספיק רלוונטי לקהל
 weaving-draft-viewer	לא רלוונטי מספיק לקהל היעד
-webhook-chaos	כלי למפתחים, לא לקהל
 webrtc-call-timeline	פחות רלוונטי לקהל היעד
 weekly-exec-report-pipeline	לא ממוקד בקהל, נישה או כפילות
 weekly-makeup-exam-sessions	לא ממוקד בקהל, נישה או כפילות
@@ -1413,7 +1274,6 @@ wheelchair-family-outing	שולי לקהל או קטן מדי
 wheelchair-friendly-treasure-hunt	לא רלוונטי מספיק לקהל היעד
 wheelchair-route-osm	פרויקט מיפוי כבד ונישתי
 wheelchair-upkeep-and-entitlements	לא ממוקד לקהל היעד
-who-knows-this-file	קהל מפתחים או מחקר, לא רלוונטי
 wholesale-consignment-settlement	חקלאות
 wholesale-price-sell-decision	חקלאות
 why-not-feasible	לוגיסטיקה של חברות גדולות
@@ -1434,7 +1294,6 @@ worksheet-photo-checker	שולי לקהל או קטן מדי
 worksheet-reader-dyslexia	שולי לקהל או קטן מדי
 wound-photo-round-tracker	קליני
 wrong-layout-typing-coach	לא רלוונטי מספיק לקהל היעד
-ws-gap-finder	כלי מפתחים, לא לקהל
 yarn-stash-project-matcher	לא מרכזי לקהל היעד
 yiddish-hebrew-given-names	לא מרכזי לקהל היעד
 youth-branch-treasury	לא רלוונטי לקהל היעד
