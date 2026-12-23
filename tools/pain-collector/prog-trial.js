@@ -6,7 +6,7 @@
  * If something is not found, it prints counts of page parts, to help fix the script.
  * No user names are stored. Phone numbers and e-mail addresses are removed from the text.
  */
-window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000 } = {}) => {
+window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null } = {}) => {
   const PREFER = /מחשב|טכנולוג|תוכנ|אפליקצ|עסק|פרנס|עבוד|משרד|צרכנ|כלכל|ניהול|בית|לימוד|סמינר/;
   const SKIP = /הריון|היריון|לידה|פוריות|זוגיות|שידוכ|רפוא|בריאות|סרט|שיר|מוזיק|ספורט|נשים|גוף|אופנה/;
   const PAIN = /יש (?:איזה |איזו )?(?:תוכנה|אפליקציה|אתר|כלי|מערכת|דרך|פתרון)|מחפש|למה אין|אין (?:תוכנה|אפליקציה|אתר|כלי)|בקשה|רעיון|הלוואי|איך (?:אפשר|ניתן|עושים|מסדרים|מנהלים)|האם (?:יש|אפשר|קיים)|המלצ|עזרה|אקסל|טופס|רשימ|מעקב|ניהול|סידור|תורים|חשבוני|תקציב|לקוחות|עסק|משרד/;
@@ -26,17 +26,28 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000 } = {}) => {
     return t.length > n ? t.slice(0, n) + '…' : t; };
   const parts = (d, sels) => Object.fromEntries(sels.map(s => [s, d.querySelectorAll(s).length]));
 
-  // 1. Forum list (1 request).
-  const home = await page('/forums/');
-  const seen = new Set(); const all = [];
-  home.querySelectorAll('a[href*="/forums/"]').forEach(a => {
-    const href = (a.getAttribute('href') || '').split('?')[0]; const name = clean(a.textContent);
-    if (!/\/forums\/[^/]*\.\d+\/?$/.test(href) || !name || seen.has(href)) return;
-    seen.add(href); all.push({ name, url: new URL(href, location.origin).pathname });
-  });
-  const chosen = all.filter(f => PREFER.test(f.name) && !SKIP.test(f.name)).slice(0, forums);
-  console.log(`forums on the site: ${all.length}; chosen:`, chosen.map(f => f.name));
-  if (!chosen.length) { console.warn('No forum chosen. Page parts:', parts(home, ['.node-title a', '.node--forum', 'a[href*="/forums/"]'])); return; }
+  // 1. Forum list (1 request, or 2 if the forum index has no forum links).
+  const collect = d => { const seen = new Set(); const out = [];
+    d.querySelectorAll('a[href*="/forums/"]').forEach(a => {
+      const href = (a.getAttribute('href') || '').split('?')[0].split('#')[0]; const name = clean(a.textContent);
+      if (!/\/forums\/[^/]*\.\d+\/?$/.test(href) || !name || seen.has(href)) return;
+      seen.add(href); out.push({ name, url: new URL(href, location.origin).pathname });
+    }); return out; };
+  let chosen, all = [];
+  if (urls) chosen = urls.map(u => ({ name: u, url: new URL(u, location.origin).pathname }));
+  else {
+    let home;
+    try { home = await page('/forums/'); all = collect(home); } catch (e) { console.warn(e.message); }
+    if (!all.length) { const h2 = await page('/'); all = collect(h2); home = home || h2; }
+    chosen = all.filter(f => PREFER.test(f.name) && !SKIP.test(f.name)).slice(0, forums);
+    console.log(`forums on the site: ${all.length}; chosen:`, chosen.map(f => f.name));
+    if (!chosen.length) {
+      const info = { error: 'no forum chosen', forumsFound: all.length, names: all.slice(0, 40).map(f => f.name),
+        pageTitle: home && clean((home.querySelector('title') || {}).textContent),
+        parts: home && parts(home, ['.node-title a', '.node--forum', 'a[href*="/forums/"]']) };
+      console.warn(info); return info;
+    }
+  }
 
   // 2. One page of each chosen forum (1 request each).
   const rows = []; const perForum = {}; let shown = false;
