@@ -179,7 +179,8 @@ class Catalog:
                     score += max(0.0, min(1.0, (cos - 0.15) / 0.45))
                 elif not all_found:
                     continue
-            out.append((score + idea.get("depth", 0) / 1000, how, idea))
+            # Real pains (ideas born from real complaints) rank a little higher.
+            out.append((score + idea.get("depth", 0) / 1000 + (0.2 if idea.get("pain") else 0), how, idea))
         out.sort(key=lambda x: -x[0])
         return out[:limit], len(out)
 
@@ -208,6 +209,8 @@ class Catalog:
         return out, len(out)
 
     def _passes(self, idea, f):
+        if f.get("only_pain") and not idea.get("pain"):
+            return False
         if f.get("world") and idea.get("world") != f["world"]:
             return False
         for key in ("domain", "size", "level", "platform"):
@@ -235,6 +238,10 @@ class Catalog:
         out["world_he"] = self.world_name.get(idea.get("world"), "")
         out["detail"] = idea.get("depth", 0)
         out["tags"] = idea.get("tags", [])[:5]
+        if idea.get("pain"):
+            p = idea["pain"]
+            out["pain"] = {"summary": p["summary"], "who": p["who"], "count": p["count"],
+                           "sources": [s["url"] for s in p["sources"]]}
         if how:
             out["matched_by"] = how
         out["url"] = (self.source or "") + "#/idea/" + idea["id"]
@@ -255,6 +262,8 @@ FILTER_PROPS = {
     "tech": {"type": "string", "description": "A technology, e.g. React, SQLite"},
     "min_detail": {"type": "integer", "minimum": 0, "maximum": 100, "description": "How fully the idea is described; 60+ = detailed"},
     "everyday": {"type": "boolean", "description": "Only worlds that serve a private person in daily life"},
+    "only_pain": {"type": "boolean", "description": "Only 'real pains' (כאבים אמיתיים): ideas born from real user complaints, "
+                  "with a `pain` record (summary, who, count of complaints, source links)"},
 }
 
 TOOLS = [
@@ -271,7 +280,8 @@ TOOLS = [
     {
         "name": "get_idea",
         "title": "Read one idea",
-        "description": "The full idea: problem, solution, first version (mvp), extensions, integrations, demo, tags, close ideas and bridges to other worlds.",
+        "description": "The full idea: problem, solution, first version (mvp), extensions, integrations, demo, tags, close ideas and bridges to other worlds, "
+                       "and for a real pain the `pain` record (the complaint, who has it, how many complaints, source links).",
         "inputSchema": {"type": "object", "required": ["id"], "properties": {
             "id": {"type": "string"},
             "format": {"type": "string", "enum": ["json", "markdown"], "default": "markdown"}}},
@@ -281,7 +291,7 @@ TOOLS = [
         "name": "recommend_ideas",
         "title": "Recommend ideas for a person",
         "description": "Pick ideas for a student or a team: who they want to help, how much time, level, team size, interests. "
-                       "Returns ranked ideas with the reasons each one fits. Detailed ideas rank higher.",
+                       "Returns ranked ideas with the reasons each one fits. Real pains (ideas born from real complaints) and detailed ideas rank higher.",
         "inputSchema": {"type": "object", "properties": {
             "help_whom": {"type": "string", "description": "Who the project should serve, in plain words, e.g. 'my grandmother who lives alone'"},
             "interests": {"type": "array", "items": {"type": "string"}},
@@ -289,6 +299,7 @@ TOOLS = [
             "level": {"type": "string", "enum": list(LEVELS)},
             "team": {"type": "integer", "minimum": 1, "maximum": 4},
             "world": FILTER_PROPS["world"],
+            "only_pain": FILTER_PROPS["only_pain"],
             "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6}}},
         "annotations": {"readOnlyHint": True},
     },
@@ -337,12 +348,15 @@ def markdown(cat, idea):
     link = lambda ids: "\n".join(
         f"- {cat.by_id[i]['title']} (`{i}`, {cat.world_name.get(cat.by_id[i].get('world'), '')})" for i in ids if i in cat.by_id)
     bullets = lambda xs: "\n".join(f"- {x}" for x in xs) or "-"
+    pain = idea.get("pain")
+    pain_md = (f"## הכאב (כאב אמיתי)\n{pain['summary']}\n\nמי: {pain['who']} · עלה ב־{pain['count']} תלונות\n"
+               + "".join(f"- [{s['title']}]({s['url']}) ({s['site']})\n" for s in pain["sources"]) + "\n") if pain else ""
     return (f"# {idea['title']}\n`{idea['id']}` · {cat.world_name.get(idea.get('world'), '')} · {idea['domain']}\n\n"
             f"> {idea['tagline']}\n\n"
             f"size {idea['size']} · level {idea['level']} · team {idea['team']} · platform {idea['platform']} · "
             f"se_areas {', '.join(idea['se_areas'])} · detail {idea.get('depth', 0)}\n"
             f"tech: {', '.join(idea['tech'])}\ntags: {', '.join(idea.get('tags', []))}\n\n"
-            f"## הבעיה\n{idea['problem']}\n\n## מה התוכנה עושה\n{idea['solution']}\n\n"
+            f"{pain_md}## הבעיה\n{idea['problem']}\n\n## מה התוכנה עושה\n{idea['solution']}\n\n"
             f"## הגרסה הראשונה\n{bullets(idea['mvp'])}\n\n## מה מעניין כאן\n{idea['wow']}\n\n"
             f"## למי זה עוזר\n{idea['value']}\n\n## איך אפשר להמשיך\n{bullets(idea['extensions'])}\n\n"
             f"## חיבורים לשירותים קיימים\n{bullets(idea['integrations'])}\n\n"
@@ -364,15 +378,18 @@ def call_tool(cat, name, args):
         return markdown(cat, idea)
     if name == "recommend_ideas":
         text = " ".join([args.get("help_whom", "")] + list(args.get("interests") or [])).strip()
-        f = {k: args[k] for k in ("size", "level", "world") if args.get(k)}
+        f = {k: args[k] for k in ("size", "level", "world", "only_pain") if args.get(k)}
         if args.get("team"):
             f["max_team"] = args["team"]
         hits, total = cat.rank_loose(text, f)
         team = args.get("team")
-        ranked = sorted(hits, key=lambda x: -(x[0] * 100 + x[2].get("depth", 0) + (5 if team and x[2]["team"] == team else 0)))
+        ranked = sorted(hits, key=lambda x: -(x[0] * 100 + x[2].get("depth", 0) + (5 if team and x[2]["team"] == team else 0)
+                                              + (25 if x[2].get("pain") else 0)))
         out = []
         for score, how, idea in ranked[: int(args.get("limit", 6))]:
             why = []
+            if idea.get("pain"):
+                why.append(f"a real pain: born from {idea['pain']['count']} real complaints of {idea['pain']['who']}")
             if text and how != "filter":
                 why.append("close in meaning to the request" if how == "meaning" else "matches the words of the request")
             for k in ("size", "level", "world"):
@@ -411,7 +428,7 @@ def call_tool(cat, name, args):
                 "most_detailed": [cat.brief(i) for i in top]}
     if name == "list_facets":
         ideas = cat.ideas
-        return {"count": len(ideas),
+        return {"count": len(ideas), "pain": sum(1 for i in ideas if i.get("pain")),
                 "worlds": [dict(w, count=sum(1 for i in ideas if i.get("world") == w["key"])) for w in cat.worlds],
                 "domain": counts(ideas, "domain"), "se_areas": counts(ideas, "se_areas"), "platform": counts(ideas, "platform"),
                 "size": counts(ideas, "size"), "level": counts(ideas, "level"), "team": counts(ideas, "team"),

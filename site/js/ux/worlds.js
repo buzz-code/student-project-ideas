@@ -81,6 +81,7 @@ export function mount(root, core) {
   let current = keys[0];
   let openId = null;
   let domain = null;
+  let painOnly = false;      // "כאבים אמיתיים": only ideas born from real complaints
   let q = '';
   let shown = 30;
   let trail = [];            // [{world, id}]
@@ -513,8 +514,11 @@ export function mount(root, core) {
     if (!w) return;
     const { list, m } = counts();
     const all = list.filter((i) => i.w === current);
-    let items = all.filter((i) => !domain || i.domain === domain);
-    if (!q) items = items.slice().sort((a, b) => b.d - a.d);
+    const pains = all.filter((i) => i.p).length;
+    if (!pains) painOnly = false;
+    let items = all.filter((i) => (!domain || i.domain === domain) && (!painOnly || i.p));
+    // Real pains first, then the detailed ideas (or the search order).
+    items = items.slice().sort((a, b) => !!b.p - !!a.p || (q ? 0 : b.d - a.d));
     const open = openId ? core.byId.get(openId) : null;
     let page = items.slice(0, shown);
     if (open && open.w === current && !page.includes(open)) page = [open, ...page];
@@ -531,6 +535,12 @@ export function mount(root, core) {
         b.addEventListener('click', () => { domain = null; shown = 30; drawPanel(); });
         return b;
       })(),
+      pains ? (() => {
+        const b = h('button', { type: 'button', class: 'wx-chip wx-chip-pain', 'aria-pressed': String(painOnly), title: 'רק רעיונות שנולדו מתלונות אמיתיות' },
+          h('i', { class: 'wx-pain-star', 'aria-hidden': 'true' }), 'כאבים אמיתיים', h('span', { text: fmt(pains) }));
+        b.addEventListener('click', () => { painOnly = !painOnly; shown = 30; drawPanel(); });
+        return b;
+      })() : null,
       w.domains.map((d) => {
         const b = h('button', { type: 'button', class: 'wx-chip', 'aria-pressed': String(domain === d) }, label(DOMAINS, d), h('span', { text: fmt(domCounts.get(d) || 0) }));
         b.addEventListener('click', () => { domain = domain === d ? null : d; shown = 30; drawPanel(); });
@@ -553,9 +563,10 @@ export function mount(root, core) {
     const listEl = page.length ? h('ul', { class: 'wx-list' }, page.map((i) => {
       const isOpen = i.id === openId;
       const bridges = (i.b || []).length;
-      const btn = h('button', { type: 'button', class: 'wx-item', 'data-id': i.id, 'aria-expanded': String(isOpen) },
+      const btn = h('button', { type: 'button', class: `wx-item${i.p ? ' is-pain' : ''}`, 'data-id': i.id, 'aria-expanded': String(isOpen) },
         h('span', { class: 'wx-depth', style: `--p:${Math.max(4, Math.min(100, i.d || 0))}`, title: `רמת פירוט ${i.d || 0}`, 'aria-hidden': 'true' }),
         h('span', { class: 'wx-item-main' },
+          i.p ? h('span', { class: 'wx-pain', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, h('i', { class: 'wx-pain-star', 'aria-hidden': 'true' }), 'כאב אמיתי') : null,
           h('b', { text: i.title }),
           h('span', { class: 'wx-meta', text: [label(DOMAINS, i.domain), label(SIZES, i.size), i.level ? label(LEVELS, i.level) : null].filter(Boolean).join(' · ') })),
         bridges ? h('span', { class: 'wx-item-bridges', title: `${bridges} גשרים לעולמות אחרים` },
@@ -568,6 +579,7 @@ export function mount(root, core) {
       });
       const related = (i.r || []).slice(0, 3).map((id) => core.byId.get(id)).filter(Boolean);
       return h('li', { class: isOpen ? 'is-open' : null }, btn, isOpen ? h('div', { class: 'wx-open' },
+        i.p ? h('p', { class: 'wx-pain-line' }, h('b', { text: 'הכאב: ' }), i.p.s, h('small', { text: ` · ${i.p.w} · עלה ב־${fmt(i.p.c)} תלונות` })) : null,
         i.tagline ? h('p', { class: 'wx-tagline', text: i.tagline }) : null,
         (i.b || []).length ? h('h3', { text: 'גשרים לעולמות אחרים' }) : null,
         h('div', { class: 'wx-bridges' }, (i.b || []).map((id) => bridgeButton(i, id))),

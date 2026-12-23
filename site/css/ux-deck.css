@@ -340,3 +340,23 @@
 }
 [data-ux="deck"] h1:focus, [data-ux="deck"] [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 [data-ux="deck"] h1[tabindex="-1"]:focus-visible { outline: none; }
+
+/* ------------------------------------------------------------------ real pains (כאבים אמיתיים) */
+[data-ux="deck"] { --dk-pain: #ff6b57; }
+[data-ux="deck"] .dk-pain-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border: 1px dashed rgba(255, 107, 87, .7); border-radius: 999px;
+  background: rgba(255, 107, 87, .1); color: #ffd0c8; font-weight: 700; font-size: .9rem; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
+[data-ux="deck"] .dk-pain-chip .dk-ic { width: 16px; height: 16px; }
+[data-ux="deck"] .dk-pain-chip b { padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, .22); font-size: .78rem; font-variant-numeric: tabular-nums; }
+[data-ux="deck"] .dk-pain-chip:hover { background: rgba(255, 107, 87, .2); border-color: var(--dk-pain); }
+[data-ux="deck"] .dk-pain-chip[aria-pressed="true"] { border-style: solid; border-color: var(--dk-pain); background: var(--dk-pain); color: #2a0b05; }
+[data-ux="deck"] .dk-pain { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 10px; border-radius: 999px; background: #ffe1db; color: #9a2412; font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(154, 36, 18, .25); }
+[data-ux="deck"] .dk-pain .dk-ic { width: 15px; height: 15px; }
+[data-ux="deck"] .dk-sec-pain { padding: 14px 16px; border-radius: 16px; background: #fff1ee; box-shadow: inset 0 0 0 1px rgba(154, 36, 18, .16); }
+[data-ux="deck"] .dk-sec-pain h2 { color: #9a2412; }
+[data-ux="deck"] .dk-sec-pain h2::before { background: var(--dk-pain); }
+[data-ux="deck"] .dk-sec-pain .dk-pain-meta { margin-top: 6px; font-size: .85rem; font-weight: 700; color: #8a3a2c; }
+@media (max-width: 720px) {
+  [data-ux="deck"] .dk-filters { flex-wrap: wrap; }
+  [data-ux="deck"] .dk-pain-chip { order: 3; width: 100%; justify-content: center; min-height: 36px; font-size: .82rem; }
+}

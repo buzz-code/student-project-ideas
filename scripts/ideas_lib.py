@@ -237,6 +237,56 @@ def check_demo(demo, err):
             check_component(c, f"{where}.components[{j}]", err)
 
 
+PAIN_KEYS = {"summary", "who", "count", "sources"}
+SOURCE_KEYS = {"url", "title", "site"}
+URL_RE = re.compile(r"^https://[^\s/?#]+\.[^\s/?#]+(?:[/?#]\S*)?$")
+
+
+def check_pain(pain, err):
+    """The optional `pain` object: a real complaint the idea answers (docs/CONTRACT.md)."""
+    if not isinstance(pain, dict):
+        err("pain: must be an object")
+        return
+    extra = set(pain) - PAIN_KEYS
+    if extra:
+        err(f"pain: unknown keys {sorted(extra)}")
+    summary, who = pain.get("summary"), pain.get("who")
+    if not _is_str(summary) or not 10 <= len(summary) <= 300 or not HEBREW_RE.search(summary):
+        err("pain.summary: must be Hebrew text of 10-300 chars")
+    else:
+        n = len([s for s in re.split(r"[.!?]+(?:\s|$)", summary) if s.strip()])
+        if n > 2:
+            err(f"pain.summary: must be 1-2 sentences (has {n})")
+    if not _is_str(who) or not 2 <= len(who) <= 80 or not HEBREW_RE.search(who):
+        err("pain.who: must be Hebrew text of 2-80 chars")
+    if not (_is_int(pain.get("count")) and pain["count"] >= 1):
+        err("pain.count: must be an integer >= 1")
+    sources = pain.get("sources")
+    if not (isinstance(sources, list) and 1 <= len(sources) <= 6):
+        err("pain.sources: must be a list of 1-6 objects")
+        return
+    urls = set()
+    for n, src in enumerate(sources):
+        where = f"pain.sources[{n}]"
+        if not isinstance(src, dict):
+            err(f"{where}: must be an object")
+            continue
+        extra = set(src) - SOURCE_KEYS
+        if extra:
+            err(f"{where}: unknown keys {sorted(extra)}")
+        url = src.get("url")
+        if not (isinstance(url, str) and len(url) <= 500 and URL_RE.match(url)):
+            err(f"{where}.url: must be an https:// address of at most 500 chars")
+        elif url in urls:
+            err(f"{where}.url: duplicate")
+        else:
+            urls.add(url)
+        if not (_is_str(src.get("title")) and len(src["title"]) <= 120):
+            err(f"{where}.title: must be a non-empty string of at most 120 chars")
+        if not (_is_str(src.get("site")) and len(src["site"]) <= 40):
+            err(f"{where}.site: must be a non-empty string of at most 40 chars")
+
+
 def check_idea(idea, taxonomy):
     """Return (errors, warnings) for one idea against docs/CONTRACT.md."""
     errors, warnings = [], []
@@ -297,6 +347,8 @@ def check_idea(idea, taxonomy):
         err('hardware: must be "none"')
 
     check_demo(idea.get("demo"), err)
+    if "pain" in idea:
+        check_pain(idea["pain"], err)
 
     for name, lo, hi in (("problem", 1, 3), ("solution", 2, 4)):
         if _is_str(idea.get(name)):

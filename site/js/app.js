@@ -27,7 +27,10 @@ const loose = (v) => String(v).trim().toLowerCase();
 
 // Tags come first and are drawn as a cloud. Several tags narrow the list (AND)
 // unless the reader switches state.tagMode to 'any'.
+// "Real pains" (ideas born from real user complaints, `p` in index.json) come first of all.
+const PAIN = { yes: 'נולדו מתלונות אמיתיות' };
 const FACETS = [
+  { key: 'pain', title: 'כאבים אמיתיים', get: (i) => (i.p ? ['yes'] : []), labels: PAIN, order: ['yes'], open: true, pain: true },
   { key: 'tag', title: 'תגיות', get: (i) => i.tags || [], cloud: true, limit: 28, open: true },
   { key: 'world', title: 'עולם תוכן', get: (i) => [i.w], labels: WORLDS, limit: 9, open: true },
   { key: 'detail', title: 'רמת הפירוט', get: (i) => [i.d >= RICH ? 'rich' : 'brief'], labels: DETAIL, order: ['rich', 'brief'] },
@@ -243,8 +246,10 @@ function compute() {
   }
   sem.found = out.reduce((n, i) => n + (i.sem ? 1 : 0), 0);
   const by = {
-    // Without a query, the detailed ideas come first, each group in a stable mixed order.
-    mix: (a, b) => (words.length ? b.score - a.score : (b.d >= RICH) - (a.d >= RICH)) || a.mix - b.mix,
+    // Without a query, real pains come first, then the detailed ideas, each group in a stable mixed order.
+    // With a query the score leads and a real pain breaks the tie.
+    mix: (a, b) => (words.length ? b.score - a.score || !!b.p - !!a.p
+      : !!b.p - !!a.p || (b.d >= RICH) - (a.d >= RICH)) || a.mix - b.mix,
     title: (a, b) => collator.compare(a.title, b.title),
     short: (a, b) => SIZE_RANK[a.size] - SIZE_RANK[b.size] || a.mix - b.mix,
     long: (a, b) => SIZE_RANK[b.size] - SIZE_RANK[a.size] || a.mix - b.mix,
@@ -390,8 +395,12 @@ function buildFacets() {
       });
       f.mode = mode = h('div', { class: 'tag-mode', role: 'group', 'aria-label': 'איך לצרף את התגיות', hidden: true }, f.modeButtons);
     }
-    return h('details', { class: 'facet', open: f.open || !f.limit || undefined, 'data-facet': f.key },
-      h('summary', {}, h('span', { class: 'facet-title', text: f.title }), badge), find, mode, list, more);
+    return h('details', { class: `facet${f.pain ? ' facet-pain' : ''}`, open: f.open || !f.limit || undefined, 'data-facet': f.key,
+      hidden: f.options.length ? undefined : true },
+      h('summary', {}, f.pain ? h('span', { class: 'pain-dot', 'aria-hidden': 'true' }) : null,
+        h('span', { class: 'facet-title', text: f.title }), badge),
+      f.pain ? h('p', { class: 'facet-note', text: 'רעיונות שנולדו מתלונות של אנשים אמיתיים' }) : null,
+      find, mode, list, more);
   }));
   // On a wide screen every facet starts open; on a phone only the short ones do.
   if (window.matchMedia('(min-width: 900px)').matches) {
@@ -519,6 +528,7 @@ function card(i) {
           h('span', { class: 'card-domain', text: label(DOMAINS, i.domain) }),
           h('span', { class: `stamp stamp-${i.size}`, text: label(SIZES, i.size) })),
         i.sem ? h('p', { class: 'card-sem', text: 'קרוב במשמעות' }) : null,
+        i.p ? h('p', { class: 'pain-badge', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'כאב אמיתי' })) : null,
         h('h3', { class: 'card-title', text: i.title }),
         h('p', { class: 'card-tagline', text: i.tagline }),
         h('p', { class: 'card-foot', text: [label(PLATFORMS, i.platform), label(LEVELS, i.level), label(TEAMS, i.team)].join(' · ') }))),
@@ -609,6 +619,21 @@ function icon(name, cls = '') {
   return svg;
 }
 
+/** "הכאב": the real complaints an idea answers, with links to where they were seen. */
+function painSection(pain) {
+  return h('section', { class: 'idea-pain', 'aria-labelledby': 'pain-h' },
+    h('p', { class: 'pain-badge' }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'כאב אמיתי' })),
+    h('h2', { id: 'pain-h', text: 'הכאב' }),
+    h('p', { class: 'pain-summary', text: pain.summary }),
+    h('p', { class: 'pain-meta' },
+      h('span', { text: `מי: ${pain.who}` }),
+      h('span', { text: `עלה ב־${nf.format(pain.count)} ${pain.count === 1 ? 'תלונה' : 'תלונות'}` })),
+    h('ul', { class: 'pain-sources', 'aria-label': 'מקורות' }, pain.sources.map((s) => h('li', {},
+      h('a', { href: s.url, target: '_blank', rel: 'noopener nofollow', dir: 'auto' },
+        h('span', { class: 'pain-src-title', text: s.title }),
+        h('span', { class: 'pain-src-site', text: s.site }))))));
+}
+
 async function showIdea(id) {
   if (demoPlayer) { demoPlayer.destroy(); demoPlayer = null; }
   const mode = currentMode();
@@ -672,6 +697,7 @@ async function showIdea(id) {
   els.idea.replaceChildren(
     h('nav', { class: 'idea-nav', 'aria-label': 'ניווט בין רעיונות' }, back, pager),
     h('article', { class: 'idea' },
+      idea.pain ? painSection(idea.pain) : null,
       h('header', { class: 'idea-hero' },
         h('div', { class: 'idea-head' },
           h('p', { class: 'idea-eyebrow idea-world' },
@@ -983,13 +1009,16 @@ function closeFilters() {
 
 function exposeForAgents() {
   const brief = (i) => ({ id: i.id, title: i.title, tagline: i.tagline, world: i.w, domain: i.domain, size: i.size,
-    level: i.level, team: i.team, platform: i.platform, tags: i.tags, detail: i.d, url: `#/idea/${i.id}` });
+    level: i.level, team: i.team, platform: i.platform, tags: i.tags, detail: i.d, url: `#/idea/${i.id}`,
+    ...(i.p ? { pain: { summary: i.p.s, who: i.p.w, count: i.p.c } } : {}) });
+  const painFirst = (list) => list.slice().sort((a, b) => !!b.p - !!a.p);
   const api = {
     version: 1,
     count: () => ideas.length,
     worlds: () => core.worlds.map((w) => ({ key: w.key, he: w.he, en: w.en, everyday: w.everyday })),
-    search: (text, limit = 20) => searchIdeas(String(text || '')).slice(0, limit).map(brief),
-    filter: (f = {}, limit = 50) => ideas.filter((i) => (!f.world || i.w === f.world) && (!f.size || i.size === f.size)
+    search: (text, limit = 20, opts = {}) => searchIdeas(String(text || '')).filter((i) => !opts.onlyPain || i.p).slice(0, limit).map(brief),
+    pains: (limit = 50) => painFirst(ideas.filter((i) => i.p)).slice(0, limit).map(brief),
+    filter: (f = {}, limit = 50) => painFirst(ideas).filter((i) => (!f.onlyPain || i.p) && (!f.world || i.w === f.world) && (!f.size || i.size === f.size)
       && (!f.level || i.level === f.level) && (!f.domain || i.domain === f.domain)
       && (!f.tag || (i.tags || []).includes(f.tag)) && (!f.minDetail || i.d >= f.minDetail)).slice(0, limit).map(brief),
     get: async (id) => (await fullById).get(id) || null,
@@ -1007,8 +1036,8 @@ function exposeForAgents() {
       } });
     try {
       mc.provideContext({ tools: [
-        tool('search_ideas', 'Search the Hebrew project-idea catalog by words and meaning.', { text: { type: 'string' }, limit: { type: 'number' } }, (a) => api.search(a.text, a.limit)),
-        tool('filter_ideas', 'Filter ideas by world, size (S/M/L), level, domain, tag or minimum detail.', { world: { type: 'string' }, size: { type: 'string' }, level: { type: 'string' }, domain: { type: 'string' }, tag: { type: 'string' }, minDetail: { type: 'number' } }, (a) => api.filter(a)),
+        tool('search_ideas', 'Search the Hebrew project-idea catalog by words and meaning. onlyPain: only ideas born from real user complaints.', { text: { type: 'string' }, limit: { type: 'number' }, onlyPain: { type: 'boolean' } }, (a) => api.search(a.text, a.limit, { onlyPain: a.onlyPain })),
+        tool('filter_ideas', 'Filter ideas by world, size (S/M/L), level, domain, tag, minimum detail, or onlyPain (real user complaints). Real pains come first.', { world: { type: 'string' }, size: { type: 'string' }, level: { type: 'string' }, domain: { type: 'string' }, tag: { type: 'string' }, minDetail: { type: 'number' }, onlyPain: { type: 'boolean' } }, (a) => api.filter(a)),
         tool('get_idea', 'Get one idea in full by id.', { id: { type: 'string' } }, (a) => api.get(a.id)),
         tool('idea_bridges', 'Ideas from other content worlds that are close to this idea.', { id: { type: 'string' } }, (a) => api.bridges(a.id)),
       ] });

@@ -421,3 +421,23 @@ tr.is-open .tb-chev { transform: rotate(-90deg); color: var(--accent); }
 @media (forced-colors: active) {
   .tb-table tbody tr[data-id]:focus > td { outline: 2px solid Highlight; }
 }
+
+/* real pains (כאבים אמיתיים): a count with a warning mark, sortable; a line in the details panel */
+.tb { --tb-pain: #c2410c; --tb-pain-bg: #fff1e8; }
+@media (prefers-color-scheme: dark) { .tb { --tb-pain: #fb923c; --tb-pain-bg: rgb(251 146 60 / .14); } }
+.tb-table .c-pain { inline-size: 1%; white-space: nowrap; text-align: center; }
+.tb-pain {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 6px; border-radius: 6px;
+  background: var(--tb-pain-bg); color: var(--tb-pain); font-size: .75rem; font-weight: 600; line-height: 1.5;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tb-pain) 28%, transparent);
+}
+.tb-pain .tb-i svg { inline-size: 13px; block-size: 13px; }
+.tb-pain-none { color: var(--tb-ink-3); opacity: .6; }
+.tb-panel-pain {
+  display: flex; align-items: flex-start; gap: 8px; margin-block-end: 10px; padding: 8px 10px; border-radius: 8px;
+  background: var(--tb-pain-bg); color: var(--ink); font-size: .8125rem; line-height: 1.55;
+  border-inline-start: 3px solid var(--tb-pain);
+}
+.tb-panel-pain > .tb-i { color: var(--tb-pain); margin-top: 2px; }
+.tb-panel-pain b { color: var(--tb-pain); }
+.tb-panel-pain-m { color: var(--ink-2); }

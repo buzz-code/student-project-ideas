@@ -44,6 +44,7 @@ const P = {
   redo: '<path d="M5 12a7 7 0 1 0 2.2-5.1"/><path d="M5 4v4h4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
   more: '<path d="M12 5v14M5 12h14"/>',
+  pain: '<path d="M12 4v9"/><circle cx="12" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><path d="M4.5 20 12 4l7.5 16Z" opacity=".55"/>',
 };
 
 function icon(name, cls = 'gd-ic') {
@@ -65,7 +66,7 @@ function ensureStyles() {
 
 export function mount(root, core) {
   ensureStyles();
-  const ans = { world: null, size: null, level: null, team: null, text: '' };
+  const ans = { world: null, size: null, level: null, team: null, text: '', pain: false };
   let step = 0;
   let page = 0;
   let dir = 'fwd';
@@ -98,7 +99,8 @@ export function mount(root, core) {
     { key: 'text', q: 'מה מעניין אתכם, במילים שלכם?', sub: 'כתבו משהו מהחיים. החיפוש מבין גם משמעות, לא רק מילים מדויקות.' },
   ];
 
-  const fitsWith = (a) => (i) => (!a.world || i.w === a.world)
+  const painTotal = core.ideas.reduce((n, i) => n + (i.p ? 1 : 0), 0);
+  const fitsWith = (a) => (i) => (!a.pain || i.p) && (!a.world || i.w === a.world)
     && (!a.size || i.size === a.size)
     && (!a.level || i.level === a.level)
     && (!a.team || (a.team === 'solo' ? i.team === 1 : i.team > 1));
@@ -111,7 +113,8 @@ export function mount(root, core) {
     // No idea holds the words (and the meaning search has not found one yet):
     // the other answers still choose, and the page says so.
     if (!list.length) { list = core.ideas.filter(fits); for (const i of list) i.score = 0; }
-    const rank = (i) => (ans.text ? i.score * 100 : 0) + i.d;   // detailed ideas first
+    // Real pains first, then detailed ideas.
+    const rank = (i) => (ans.text ? i.score * 100 : 0) + i.d + (i.p ? 1000 : 0);
     return list.sort((a, b) => rank(b) - rank(a));
   };
   // How many ideas an answer would leave, given the other answers (words not counted).
@@ -129,6 +132,18 @@ export function mount(root, core) {
     return `״${v}״`;
   };
   const answerIcon = (key) => (key === 'world' ? ans.world : key === 'text' ? 'text' : ans[key]);
+
+  // "רק כאבים אמיתיים": a switch that sits above every question and the results.
+  function painToggle() {
+    if (!painTotal) return null;
+    const b = h('button', { type: 'button', class: 'gd-pain-toggle', 'aria-pressed': String(!!ans.pain) },
+      icon('pain', 'gd-ic-sm'),
+      h('span', { class: 'gd-pain-text' }, h('b', { text: 'רק כאבים אמיתיים' }),
+        h('span', { text: ` · ${fmt(painTotal)} רעיונות שנולדו מתלונות של אנשים` })),
+      h('span', { class: 'gd-switch', 'aria-hidden': 'true' }, h('i')));
+    b.addEventListener('click', () => { ans.pain = !ans.pain; page = 0; dir = 'none'; render(); });
+    return b;
+  }
 
   function goto(n, d) {
     dir = d || (n >= step ? 'fwd' : 'back');
@@ -241,6 +256,7 @@ export function mount(root, core) {
               h('span', { class: 'gd-count', role: 'status' }, h('b', { text: fmt(left) }), h('span', { text: ' רעיונות מתאימים עד עכשיו' })))),
           h('h1', { class: 'gd-q', id: 'gd-q', tabindex: '-1', text: s.q }),
           s.sub ? h('p', { class: 'gd-sub', text: s.sub }) : null,
+          painToggle(),
           answersRow(step)),
         ...body,
         h('div', { class: 'gd-nav' }, back, skip))));
@@ -250,6 +266,7 @@ export function mount(root, core) {
 
   function why(i) {
     const out = [];
+    if (i.p) out.push(`נולד מתלונות אמיתיות של ${i.p.w}`);
     if (ans.world && i.w === ans.world) out.push(`בעולם של ${core.worldName[i.w]}`);
     if (ans.size && i.size === ans.size) out.push(`אפשר לסיים ${label(SIZES, i.size)}`);
     if (ans.level && i.level === ans.level) out.push(`ברמה של ${label(LEVELS, i.level)}`);
@@ -276,7 +293,7 @@ export function mount(root, core) {
     const list = pool();
     const shown = list.slice(page * 6, page * 6 + 6);
     const again = h('button', { type: 'button', class: 'gd-btn gd-btn-ghost' }, icon('redo', 'gd-ic-sm'), h('span', { text: 'להתחיל מחדש' }));
-    again.addEventListener('click', () => { Object.assign(ans, { world: null, size: null, level: null, team: null, text: '' }); goto(0, 'back'); });
+    again.addEventListener('click', () => { Object.assign(ans, { world: null, size: null, level: null, team: null, text: '', pain: false }); goto(0, 'back'); });
     const edit = h('button', { type: 'button', class: 'gd-btn gd-btn-ghost' }, icon('edit', 'gd-ic-sm'), h('span', { text: 'לשנות תשובה' }));
     edit.addEventListener('click', () => goto(steps.length - 1, 'back'));
     const hasMore = (page + 1) * 6 < list.length;
@@ -291,6 +308,7 @@ export function mount(root, core) {
           list.length ? h('span', { text: `מוצגים ${fmt(from)}–${fmt(from + shown.length - 1)}, המפורטים קודם` }) : null),
         h('h1', { class: 'gd-q', tabindex: '-1', text: list.length ? (page ? 'עוד רעיונות שמתאימים לכם' : 'אלה הרעיונות שהכי מתאימים לכם') : 'לא מצאנו רעיון שמתאים לכל התשובות' }),
         h('p', { class: 'gd-sub', text: list.length ? 'לכל רעיון כתבנו למה בחרנו בו. אהבתם? שמרו אותו ללב.' : 'נסו לוותר על אחת התשובות. לחיצה על תשובה מחזירה אליה.' }),
+        painToggle(),
         answersRow(null)));
 
     root.replaceChildren(h('div', { class: 'gd gd-results-page' },
@@ -305,6 +323,7 @@ export function mount(root, core) {
             h('div', { class: 'gd-card-top' },
               h('span', { class: 'gd-card-icon' }, icon(i.w, 'gd-ic')),
               h('p', { class: 'gd-card-meta' }, h('span', { text: core.worldName[i.w] || '' }), h('span', { text: label(DOMAINS, i.domain) })),
+              i.p ? h('span', { class: 'gd-pain-badge', title: `עלה ב־${i.p.c} תלונות` }, icon('pain', 'gd-ic-xs'), h('span', { text: 'כאב אמיתי' })) : null,
               h('span', { class: 'gd-card-num', 'aria-hidden': 'true', text: String(page * 6 + n + 1) })),
             h('h2', { class: 'gd-card-title' }, h('a', { href, text: i.title })),
             i.tagline ? h('p', { class: 'gd-card-tag', text: i.tagline }) : null,
@@ -320,7 +339,7 @@ export function mount(root, core) {
   }
 
   core.events.addEventListener('semantic', () => { if (!root.hidden && step >= steps.length && ans.text) { dir = 'none'; results(); } });
-  if (restored && (ans.world || ans.size || ans.level || ans.team || ans.text)) step = steps.length;
+  if (restored && (ans.world || ans.size || ans.level || ans.team || ans.text || ans.pain)) step = steps.length;
   return {
     show() { dir = 'none'; render(); },
     query(q) { ans.text = q; step = steps.length; page = 0; dir = 'fwd'; render(); },

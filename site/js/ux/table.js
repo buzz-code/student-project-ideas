@@ -19,6 +19,7 @@ const SVG = {
   open: '<path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V13h-9V4.5H6"/>',
   star: '<path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.94L8 11.2l-3.52 1.87.68-3.94L2.3 6.35l3.95-.55z"/>',
   filter: '<path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z"/>',
+  pain: '<path d="M8 2.2 14.3 13.5H1.7z"/><path d="M8 6.5v3M8 11.6h.01"/>',
   empty: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M6.5 6.5V13"/>',
 };
 const icon = (name, cls = '') => {
@@ -35,8 +36,11 @@ function ensureStyles() {
 
 export function mount(root, core) {
   ensureStyles();
+  // "כאב": how many real complaints an idea answers (0 = not born from complaints).
+  const painTotal = core.ideas.reduce((n, i) => n + (i.p ? 1 : 0), 0);
   const COLS = [
     { key: 'title', he: 'רעיון', get: (i) => i.title },
+    painTotal ? { key: 'p', he: 'כאב אמיתי', get: (i) => (i.p ? i.p.c : 0), num: true } : null,
     { key: 'w', he: 'עולם', get: (i) => core.worldName[i.w] || i.w },
     { key: 'domain', he: 'תחום', get: (i) => label(DOMAINS, i.domain) },
     { key: 'size', he: 'משך', get: (i) => label(SIZES, i.size), sort: (i) => RANK[i.size] },
@@ -45,11 +49,12 @@ export function mount(root, core) {
     { key: 'platform', he: 'פלטפורמה', get: (i) => label(PLATFORMS, i.platform) },
     { key: 'd', he: 'פירוט', get: (i) => i.d, num: true },
     { key: 'tags', he: 'תגיות', get: (i) => (i.tags || []).slice(0, 3).join(', '), nosort: true },
-  ];
+  ].filter(Boolean);
   const SPAN = COLS.length + 1; // + row-number gutter
-  const f = { w: '', size: '', level: '', platform: '', detail: '' };
+  const f = { pain: '', w: '', size: '', level: '', platform: '', detail: '' };
+  const DEFAULT_SORT = painTotal ? 'p' : 'd';   // real pains first, then the detailed ideas
   let q = '';
-  let sortKey = 'd';
+  let sortKey = DEFAULT_SORT;
   let dir = -1;
   let rows = [];
   let limit = 150;
@@ -60,14 +65,14 @@ export function mount(root, core) {
 
   function compute() {
     let list = q ? core.search(q) : core.ideas.slice();
-    list = list.filter((i) => (!f.w || i.w === f.w) && (!f.size || i.size === f.size) && (!f.level || i.level === f.level)
+    list = list.filter((i) => (!f.pain || (f.pain === 'yes' ? !!i.p : !i.p)) && (!f.w || i.w === f.w) && (!f.size || i.size === f.size) && (!f.level || i.level === f.level)
       && (!f.platform || i.platform === f.platform) && (!f.detail || (f.detail === 'rich' ? i.d >= 60 : i.d < 60)));
     if (sortKey !== 'score') {
       const col = COLS.find((c) => c.key === sortKey);
       const val = col.sort || col.get;
       list.sort((a, b) => {
         const x = val(a); const y = val(b);
-        return dir * (typeof x === 'number' ? x - y : collator.compare(String(x), String(y)));
+        return dir * (typeof x === 'number' ? x - y : collator.compare(String(x), String(y))) || (sortKey === 'p' ? b.d - a.d : 0);
       });
     }
     rows = list;
@@ -103,7 +108,8 @@ export function mount(root, core) {
 
   const download = (kind) => {
     const data = rows.map((i) => ({ id: i.id, title: i.title, tagline: i.tagline, world: i.w, domain: i.domain, size: i.size,
-      level: i.level, team: i.team, platform: i.platform, detail: i.d, tags: (i.tags || []).join('; '), url: `${new URL('.', location.href).href}#/idea/${i.id}` }));
+      level: i.level, team: i.team, platform: i.platform, detail: i.d, tags: (i.tags || []).join('; '),
+      pain_count: i.p ? i.p.c : 0, pain_who: i.p ? i.p.w : '', pain: i.p ? i.p.s : '', url: `${new URL('.', location.href).href}#/idea/${i.id}` }));
     let text;
     if (kind === 'json') text = JSON.stringify(data, null, 1);
     else {
@@ -146,6 +152,7 @@ export function mount(root, core) {
         h('div', { class: 'tb-seg', role: 'group', 'aria-label': 'הורדה' }, h('span', { class: 'tb-seg-k', text: 'הורדה' }), exportBtn('csv'), exportBtn('json')))),
     h('div', { class: 'tb-filters', role: 'group', 'aria-label': 'סינון' },
       icon('filter', 'tb-filters-i'),
+      painTotal ? filter('pain', 'כאב אמיתי', [['yes', `רק כאבים אמיתיים (${fmt.format(painTotal)})`], ['no', 'בלי']]) : null,
       filter('w', 'עולם', core.worlds.map((w) => [w.key, w.he])),
       filter('size', 'משך', ['S', 'M', 'L'].map((v) => [v, label(SIZES, v)])),
       filter('level', 'רמה', ['beginner', 'intermediate', 'advanced'].map((v) => [v, label(LEVELS, v)])),
@@ -185,6 +192,11 @@ export function mount(root, core) {
               density === 'cozy' && i.tagline ? h('span', { class: 'tb-tag-line', text: i.tagline }) : null)));
         return td;
       }
+      case 'p':
+        return h('td', { class: 'c-pain num' }, i.p
+          ? h('span', { class: 'tb-pain', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, icon('pain'), h('span', { class: 'tb-n', text: String(i.p.c) }),
+            h('span', { class: 'visually-hidden', text: ' תלונות' }))
+          : h('span', { class: 'tb-pain-none', 'aria-label': 'לא', text: '—' }));
       case 'w':
         return h('td', { class: 'c-w' }, h('span', { class: `tb-world wc${worldIndex(i.w)}` }, h('i', { 'aria-hidden': 'true' }), core.worldName[i.w] || i.w));
       case 'domain':
@@ -223,6 +235,8 @@ export function mount(root, core) {
     });
     const panel = h('div', { class: 'tb-panel' },
       h('div', { class: 'tb-panel-main' },
+        i.p ? h('div', { class: 'tb-panel-pain' }, icon('pain'),
+          h('p', {}, h('b', { text: 'הכאב: ' }), i.p.s, h('span', { class: 'tb-panel-pain-m', text: ` · ${i.p.w} · עלה ב־${fmt.format(i.p.c)} תלונות` }))) : null,
         h('p', { class: 'tb-panel-lead', text: i.tagline || '' }),
         bridges.length ? h('div', { class: 'tb-panel-sec' },
           h('h3', { text: 'גשרים לעולמות אחרים' }),
@@ -294,7 +308,7 @@ export function mount(root, core) {
       h('th', { scope: 'col', class: 'c-n' }, h('span', { class: 'visually-hidden', text: 'מספר שורה' }), h('span', { 'aria-hidden': 'true', text: '#' })),
       COLS.map((c) => {
         const active = sortKey === c.key;
-        const cls = `c-${{ title: 'title', w: 'w', domain: 'dom', size: 'size', level: 'lvl', team: 'team', platform: 'plat', d: 'd', tags: 'tags' }[c.key]}${c.num ? ' num' : ''}`;
+        const cls = `c-${{ title: 'title', p: 'pain', w: 'w', domain: 'dom', size: 'size', level: 'lvl', team: 'team', platform: 'plat', d: 'd', tags: 'tags' }[c.key]}${c.num ? ' num' : ''}`;
         if (c.nosort) return h('th', { scope: 'col', class: cls }, h('span', { class: 'tb-th', text: c.he }));
         const b = h('button', { type: 'button', class: 'tb-th' }, h('span', { text: c.he }), icon(active ? 'down' : 'sort', `tb-sort${active ? (dir > 0 ? ' asc' : ' desc') : ''}`));
         b.addEventListener('click', () => {
@@ -350,6 +364,6 @@ export function mount(root, core) {
   requestAnimationFrame(fit);
   return {
     show() { requestAnimationFrame(fit); },
-    query(text) { q = text; sortKey = q ? 'score' : 'd'; dir = -1; limit = 150; draw(); },
+    query(text) { q = text; sortKey = q ? 'score' : DEFAULT_SORT; dir = -1; limit = 150; draw(); },
   };
 }

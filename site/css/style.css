@@ -581,3 +581,39 @@ a.dist-name:hover { color: var(--accent); text-decoration: underline; }
   .card, .related-list a, .btn, .brand-mark, .facet summary::after, .opt input::before, .demo-dot::before, .file-arrow, .filters.is-open { transition: none !important; animation: none !important; }
   .card:hover, .card:focus-within, .related-list a:hover { transform: none; }
 }
+
+/* ------------------------------------------------------------------ real pains (כאבים אמיתיים)
+   Ideas born from real complaints. Built from the theme's variables, so every mode re-colors them;
+   only the dot keeps one warm signal color. */
+:root { --pain-dot: #e0482a; }
+.pain-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pain-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pain-dot) 22%, transparent); }
+.pain-badge { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; padding: 0 10px 0 9px; border: 1px solid color-mix(in srgb, var(--pain-dot) 45%, var(--rule));
+  border-radius: var(--radius-pill); background: color-mix(in srgb, var(--pain-dot) 9%, var(--card)); color: var(--ink); font-size: .75rem; font-weight: 700; line-height: 1.9; }
+.is-list .pain-badge { grid-column: 1; grid-row: 2; }
+.facet-pain { margin-bottom: var(--s2); padding: 0 var(--s3); border: 1px solid color-mix(in srgb, var(--pain-dot) 35%, var(--rule)); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--pain-dot) 6%, var(--card)); }
+.facet-pain summary { gap: var(--s2); }
+.facet-pain .facet-title { font-size: var(--t-md); }
+.facet-note { margin: calc(-1 * var(--s1)) 0 var(--s2); font-size: var(--t-xs); color: var(--ink-2); }
+.facet-pain .facet-options { padding-bottom: var(--s2); }
+
+.idea-pain { display: grid; gap: var(--s2); margin-bottom: var(--s6); padding: var(--s5) var(--s5) var(--s4); border: 1px solid color-mix(in srgb, var(--pain-dot) 35%, var(--rule));
+  border-inline-start: 4px solid var(--pain-dot); border-radius: var(--radius); background: color-mix(in srgb, var(--pain-dot) 6%, var(--card)); }
+.idea-pain .pain-badge { justify-self: start; }
+.idea-pain h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--t-xl); }
+.pain-summary { margin: 0; max-width: 70ch; font-size: var(--t-lg); line-height: 1.6; }
+.pain-meta { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.pain-meta span + span::before { content: "·"; margin-inline-end: var(--s4); }
+.pain-sources { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 0; padding: 0; list-style: none; }
+.pain-sources a { display: inline-flex; align-items: baseline; gap: var(--s2); max-width: 100%; min-height: 36px; padding: var(--s1) var(--s3); border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill); background: var(--card); color: var(--ink); font-size: var(--t-sm); text-decoration: none; }
+.pain-sources a:hover { border-color: var(--accent); color: var(--accent); }
+.pain-src-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pain-src-site { flex: none; font-size: var(--t-xs); color: var(--ink-2); }
+.pain-src-site::after { content: " ↗"; }
+@media (max-width: 600px) {
+  .idea-pain { padding: var(--s4); }
+  .pain-sources li { flex: 1 1 100%; min-width: 0; }
+  .pain-sources a { width: 100%; }
+}

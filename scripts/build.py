@@ -34,11 +34,13 @@ def search_blob(idea):
     for name in SEARCH_LISTS:
         parts += idea[name]
     parts.append(idea["id"])
+    if idea.get("pain"):
+        parts += [idea["pain"]["summary"], idea["pain"]["who"]]
     return normalize(" ".join(parts))
 
 
 def index_record(idea):
-    return {
+    rec = {
         "w": idea["world"],
         "b": idea["bridges"],
         "r": idea["near"],
@@ -59,6 +61,11 @@ def index_record(idea):
         # The first screen is enough to draw the card thumbnail without the full file.
         "thumb": {"frame": idea["demo"]["frame"], "screen": idea["demo"]["screens"][0]},
     }
+    if idea.get("pain"):
+        # Compact: the badge, the sort and the short line need these; the sources stay in the full file.
+        p = idea["pain"]
+        rec["p"] = {"s": p["summary"], "w": p["who"], "c": p["count"]}
+    return rec
 
 
 def write_json(name, data):
@@ -172,6 +179,21 @@ def world_links(ideas, worlds):
     return grid
 
 
+def pain_markdown(pain):
+    if not pain:
+        return ""
+    srcs = "\n".join(f"- [{s['title']}]({s['url']}) ({s['site']})" for s in pain["sources"])
+    return f"""
+## הכאב (כאב אמיתי)
+{pain['summary']}
+
+מי: {pain['who']} · עלה ב־{pain['count']} תלונות
+
+מקורות:
+{srcs}
+"""
+
+
 def idea_markdown(idea, titles, world_names, domain_names):
     """One idea as Markdown, for language models and agents."""
     line = lambda items: "\n".join(f"- {t}" for t in items)
@@ -184,8 +206,8 @@ def idea_markdown(idea, titles, world_names, domain_names):
 
 size: {idea['size']} · level: {idea['level']} · team: {idea['team']} · platform: {idea['platform']} · se_areas: {', '.join(idea['se_areas'])}
 tech: {', '.join(idea['tech'])}
-tags: {', '.join(idea['tags'])}
-
+tags: {', '.join(idea['tags'])}{chr(10) + 'pain: yes (real complaints)' if idea.get('pain') else ''}
+{pain_markdown(idea.get('pain'))}
 ## הבעיה
 {idea['problem']}
 
@@ -243,7 +265,9 @@ def write_agent_files(ideas, worlds, stats):
         "description": "Hebrew catalog of software project ideas. Each idea serves a real person and fits one month of work.",
         "count": len(ideas),
         "generated": stats["generated"],
-        "fields": "docs/CONTRACT.md plus: tags, world, depth (0-100), near (ids), bridges (ids in other worlds)",
+        "fields": "docs/CONTRACT.md plus: tags, world, depth (0-100), near (ids), bridges (ids in other worlds). "
+                  "Optional `pain` {summary, who, count, sources[{url,title,site}]}: the idea was born from real user complaints.",
+        "pain_count": stats["pain"],
         "files": {
             "index": "data/index.json",
             "all_ideas_json": "data/ideas.json",
@@ -256,7 +280,7 @@ def write_agent_files(ideas, worlds, stats):
         "site_links": {
             "idea": "#/idea/{id}",
             "search": "#/?q={text}",
-            "filter": "#/?tag={tag}&domain={domain}&area={se_area}&platform={platform}&size=S|M|L&level={level}&world={world}",
+            "filter": "#/?pain=yes&tag={tag}&domain={domain}&area={se_area}&platform={platform}&size=S|M|L&level={level}&world={world}",
             "ux": "?ux=catalog|guide|worlds|deck|table",
         },
         "worlds": [dict(w, count=stats["by_world"][w["key"]]) for w in worlds],
@@ -322,6 +346,7 @@ def main():
     stats = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total": len(ideas),
+        "pain": sum(1 for i in ideas if i.get("pain")),
         "skipped": skipped,
         "taxonomy": taxonomy,
         "by_domain": full(by["domain"], taxonomy["domains"]),

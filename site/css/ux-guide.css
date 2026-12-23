@@ -339,3 +339,27 @@
   [data-ux="guide"] .gd-nav-results .gd-nav-group { flex: 1 1 100%; }
   [data-ux="guide"] .gd-nav-results .gd-btn-primary { flex: 1 1 100%; order: -1; }
 }
+
+/* ------------------------------------------------------------------ real pains (כאבים אמיתיים) */
+[data-ux="guide"] .gd-pain-toggle { display: inline-flex; align-items: center; gap: 10px; max-inline-size: 100%; min-block-size: 44px; margin-top: 18px; padding: 6px 12px 6px 16px;
+  border: 1.5px dashed color-mix(in srgb, #9c3f17 45%, var(--g-peach)); border-radius: 999px; background: var(--g-peach-soft); color: #7a2f10;
+  font: 500 .9375rem/1.35 var(--font); text-align: start; cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--g-ease); }
+[data-ux="guide"] .gd-pain-toggle:hover { transform: translateY(-1px); border-color: #9c3f17; }
+[data-ux="guide"] .gd-pain-toggle[aria-pressed="true"] { border-style: solid; border-color: #9c3f17; background: #ffd6bf; }
+[data-ux="guide"] .gd-pain-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+[data-ux="guide"] .gd-pain-text { min-inline-size: 0; }
+[data-ux="guide"] .gd-pain-text b { font-weight: 700; }
+[data-ux="guide"] .gd-switch { position: relative; flex: none; inline-size: 38px; block-size: 22px; border-radius: 999px; background: #e9c3ad; transition: background .2s; }
+[data-ux="guide"] .gd-switch i { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 16px; block-size: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: inset-inline-start .2s var(--g-ease); }
+[data-ux="guide"] .gd-pain-toggle[aria-pressed="true"] .gd-switch { background: #9c3f17; }
+[data-ux="guide"] .gd-pain-toggle[aria-pressed="true"] .gd-switch i { inset-inline-start: 19px; }
+[data-ux="guide"] .gd-pain-badge { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-inline-start: auto; padding: 4px 10px; border-radius: 999px;
+  background: var(--g-peach-soft); color: #8a3512; font: 700 .8125rem/1.2 var(--font); }
+[data-ux="guide"] .gd-pain-badge + .gd-card-num { margin-inline-start: 0; }
+@media (max-width: 560px) {
+  [data-ux="guide"] .gd-pain-toggle { font-size: .875rem; border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ux="guide"] :is(.gd-pain-toggle, .gd-switch, .gd-switch i) { transition: none; }
+}

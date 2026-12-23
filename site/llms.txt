@@ -19,6 +19,8 @@ All paths are relative to this file.
 `id, title, tagline, problem, solution, domain, se_areas, platform, tech, interests, size (S ≤ 1 week, M ≤ 2 weeks, L ≤ 1 month), level, team (1-4), mvp, wow, value, extensions, integrations, demo`
 plus computed: `tags`, `world` (content world), `depth` (0-100, how fully it is described; 60+ = detailed),
 `near` (closest ideas by meaning), `bridges` (close ideas from other content worlds).
+Optional `pain` ("כאבים אמיתיים", ideas born from real user complaints): `{summary, who, count (complaints seen), sources: [{url, title, site}]}`.
+The site lists these ideas first; in `data/index.json` the compact form is `p: {s: summary, w: who, c: count}`.
 
 ## Content worlds
 home (בית ומשפחה), money (כסף, זכויות ומדינה), care (בריאות, גיל ונגישות), community (קהילה, חסד ותקשורת),
@@ -27,9 +29,12 @@ learning (לימוד וילדים), culture (מורשת, כתיבה ויצירה
 ## Links you can build
 - Idea page: `#/idea/{id}`
 - Filtered catalog: `#/?q={text}&world={world}&detail=rich&size=S&level=beginner&tag={tag}`
+- Only real pains: `#/?pain=yes`
 - Interfaces: `#/` (catalog), `#/guide`, `#/worlds`, `#/deck`, `#/table`; `?ux={mode}` sets the default
 
 ## Tools
 - MCP server: `mcp/server.py` in the source repository (stdio, or `--http PORT`; `--source <this site URL>` reads this site).
   Tools: search_ideas, get_idea, recommend_ideas, related_ideas, explore_world, list_facets, random_idea.
-- In the page: `window.ideasCatalog` (search, filter, get, bridges, related, open); WebMCP tools when `navigator.modelContext` exists.
+  `only_pain: true` on search_ideas, recommend_ideas and random_idea keeps only real pains; idea records carry `pain`.
+- In the page: `window.ideasCatalog` (search(text, limit, {onlyPain}), filter({onlyPain, ...}), pains(limit), get, bridges, related, open);
+  WebMCP tools when `navigator.modelContext` exists.

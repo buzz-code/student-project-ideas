@@ -8,6 +8,7 @@ import argparse
 import sys
 from collections import defaultdict
 
+# check_idea also checks the optional `pain` object (ideas_lib.check_pain).
 from ideas_lib import ROOT, check_idea, jaccard, load_taxonomy, read_ideas, shingles, stems
 
 
@@ -90,7 +91,9 @@ def main():
         print(f"DUP   {ia.get('id')} ({ia['_where']}) ~ {ib.get('id')} ({ib['_where']}): {reason}")
         print(f"        {ia.get('title')}  |  {ib.get('title')}")
 
-    print(f"\n{n_lines} ideas checked: {n_errors} errors, {n_warnings} warnings, "
+    n_pain = sum(1 for i in ideas if "pain" in i)
+    print(f"\n{n_pain} ideas carry a real pain (pain field)")
+    print(f"{n_lines} ideas checked: {n_errors} errors, {n_warnings} warnings, "
           f"{len(dupes)} near-duplicate pairs (k={args.k}, threshold={args.threshold})")
     return 1 if n_errors or (args.strict and dupes) else 0
 

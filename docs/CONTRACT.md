@@ -24,6 +24,7 @@ Each idea is one JSON object on its own line in `ideas/<batch-id>.jsonl` (UTF-8)
 | `integrations` | string[] | 0–4 existing services/APIs/datasets it connects to (real names) |
 | `hardware` | "none" | always "none": no special hardware beyond a computer/phone |
 | `demo` | object | see below |
+| `pain` | object, optional | only for ideas born from real user complaints ("כאבים אמיתיים"); see below |
 
 ## demo (code-generated visual; the site renders it and plays it as an animated walkthrough)
 
@@ -41,6 +42,18 @@ Each idea is one JSON object on its own line in `ideas/<batch-id>.jsonl` (UTF-8)
 `{"k":"kanban","cols":[{"t":"","items":[""]}]}` `{"k":"map","pins":[{"x":0-100,"y":0-100,"l":""}]}`
 `{"k":"graph","nodes":[""],"edges":[[0,1]]}` `{"k":"grid","w":int,"h":int,"cells":"string of . # o x chars, row-major"}`
 `{"k":"tags","items":[""]}`
+
+## pain (optional: an idea born from real complaints)
+
+```json
+{"summary":"Hebrew, 1–2 sentences (10–300 chars): the pain in our words",
+ "who":"Hebrew, 2–80 chars: who suffers it, e.g. \"הורים לילדים בגן\"",
+ "count":3,
+ "sources":[{"url":"https://...","title":"short title (≤ 120 chars)","site":"short site name (≤ 40 chars)"}]}
+```
+`count` is an int ≥ 1: how many separate complaints were seen. `sources` holds 1–6 entries, each `url` an
+`https://` address (≤ 500 chars, unique within the idea). No other keys. Quote nobody by name; describe the pain
+in our own words. The site shows these ideas first, with a "כאב אמיתי" badge and a "הכאב" section.
 
 ## Content policy
 Suitable for a general Israeli audience including religious users. No projects about: TV/movies/streaming, sports, pop music/singers, celebrities or gossip, dating, gambling, other religions, sexuality/reproduction, weapons, surveillance of people, content that argues against faith. No special hardware (no Arduino/robots/sensors/VR headsets).

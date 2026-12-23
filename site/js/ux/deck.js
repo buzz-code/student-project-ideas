@@ -60,6 +60,7 @@ const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   shuffle: 'M4 7h3c5 0 5 10 10 10h3M17 14l3 3-3 3M4 17h3c1.5 0 2.6-.9 3.5-2M13.5 9c.9-1.1 2-2 3.5-2h3M17 4l3 3-3 3',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  pain: 'M12 3l9.5 17h-19zM12 10v4.5M12 17.5h.01',
 };
 const icon = (name, cls = 'dk-ic') => svg('svg', { class: cls, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
   svg('path', { d: ICONS[name] }));
@@ -74,6 +75,7 @@ export function mount(root, core) {
 
   let world = null;
   let size = null;
+  let painOnly = false;        // deal only ideas born from real complaints
   let q = '';
   let order = [];
   let at = 0;
@@ -86,8 +88,9 @@ export function mount(root, core) {
   let salt = '';
   const mix = (id) => { let a = 2166136261; for (const c of day + salt + id) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return a >>> 0; };
   function reorder() {
-    const list = (q ? core.search(q) : core.ideas.slice()).filter((i) => (!world || i.w === world) && (!size || i.size === size));
-    order = q ? list : list.sort((a, b) => (b.d >= 60) - (a.d >= 60) || mix(a.id) - mix(b.id));
+    const list = (q ? core.search(q) : core.ideas.slice()).filter((i) => (!world || i.w === world) && (!size || i.size === size) && (!painOnly || i.p));
+    // Real pains are dealt first.
+    order = q ? list : list.sort((a, b) => !!b.p - !!a.p || (b.d >= 60) - (a.d >= 60) || mix(a.id) - mix(b.id));
     at = 0;
   }
 
@@ -145,6 +148,15 @@ export function mount(root, core) {
     }));
   }
 
+  const painTotal = core.ideas.reduce((n, i) => n + (i.p ? 1 : 0), 0);
+  function painChip() {
+    if (!painTotal) return null;
+    const b = h('button', { type: 'button', class: 'dk-pain-chip', 'aria-pressed': String(painOnly), title: 'לחלק רק רעיונות שנולדו מתלונות אמיתיות' },
+      icon('pain'), h('span', { text: 'רק כאבים אמיתיים' }), h('b', { text: fmt.format(painTotal) }));
+    b.addEventListener('click', () => { painOnly = !painOnly; reorder(); drawTop(); draw('in'); });
+    return b;
+  }
+
   function drawTop() {
     const pick = h('select', { 'aria-label': 'עולם תוכן', class: 'dk-select' }, h('option', { value: '', text: 'כל העולמות' }),
       core.worlds.map((w) => h('option', { value: w.key, text: w.he })));
@@ -154,7 +166,8 @@ export function mount(root, core) {
     top.replaceChildren(
       h('div', { class: 'dk-filters' },
         h('label', { class: 'dk-select-wrap' }, dot, pick),
-        chips(['S', 'M', 'L'].map((v) => [v, label(SIZES, v)]), size, 'משך', (v) => { size = v; })),
+        chips(['S', 'M', 'L'].map((v) => [v, label(SIZES, v)]), size, 'משך', (v) => { size = v; }),
+        painChip()),
       h('div', { class: 'dk-status' }, count, progress),
       savedToggle);
   }
@@ -175,6 +188,7 @@ export function mount(root, core) {
       h('div', { class: 'dk-kicker' },
         h('span', { class: 'dk-world' }, h('i'), core.worldName[i.w] || ''),
         h('span', { class: 'dk-domain', text: label(DOMAINS, i.domain) }),
+        i.p ? h('span', { class: 'dk-pain', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, icon('pain'), h('span', { text: 'כאב אמיתי' })) : null,
         h('span', { class: 'dk-num', 'aria-hidden': 'true', text: `№${String(n + 1).padStart(3, '0')}` })),
       h(tag, { tabindex: tag === 'h1' ? '-1' : null, class: 'dk-title', text: i.title }),
       h('p', { class: 'dk-tagline', text: i.tagline }));
@@ -208,6 +222,8 @@ export function mount(root, core) {
     if (!f) return;
     const sec = (title, text, cls = '') => h('section', { class: `dk-sec ${cls}` }, h('h2', { text: title }), h('p', { text }));
     card.querySelector('.dk-main').replaceChildren(
+      f.pain ? h('section', { class: 'dk-sec dk-sec-pain' }, h('h2', { text: 'הכאב' }), h('p', { text: f.pain.summary }),
+        h('p', { class: 'dk-pain-meta', text: `${f.pain.who} · עלה ב־${fmt.format(f.pain.count)} ${f.pain.count === 1 ? 'תלונה' : 'תלונות'}` })) : null,
       sec('הבעיה', f.problem, 'dk-sec-problem'),
       sec('הפתרון', f.solution, 'dk-sec-solution'),
       (f.mvp && f.mvp.length) ? h('section', { class: 'dk-sec' }, h('h2', { text: 'הגרסה הראשונה' }),
