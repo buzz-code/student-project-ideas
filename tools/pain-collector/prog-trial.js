@@ -39,22 +39,49 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000 } = {}) => {
   if (!chosen.length) { console.warn('No forum chosen. Page parts:', parts(home, ['.node-title a', '.node--forum', 'a[href*="/forums/"]'])); return; }
 
   // 2. One page of each chosen forum (1 request each).
-  const rows = [];
+  const rows = []; const perForum = {}; let shown = false;
+  const DATE_LIKE = /^(?:\d{1,2}\/\d{1,2}\/\d{2,4}|היום|אתמול|ביום|במוצאי|לפני|עודכן)/;
+  // The thread title is the primary link; other links in the title area are dates or prefixes.
+  const pickTitle = it => {
+    const links = [...it.querySelectorAll('.structItem-title a[href*="/threads/"]')];
+    return links.find(a => a.hasAttribute('data-tp-primary'))
+      || links.filter(a => !DATE_LIKE.test(clean(a.textContent))).sort((x, y) => clean(y.textContent).length - clean(x.textContent).length)[0]
+      || links[0];
+  };
+  const slugTitle = href => { const m = decodeURIComponent(href).match(/\/threads\/(.+?)\.\d+\/?$/); return m ? m[1].replace(/-/g, ' ') : ''; };
+  // Replies and views: the meta cell's <dd> values, or else the first two numbers in that cell.
+  const counters = it => {
+    const dd = [...it.querySelectorAll('.structItem-cell--meta dd')].map(x => num(x.textContent));
+    if (dd.some(Boolean)) return [dd[0] || 0, dd[1] || 0];
+    const cell = it.querySelector('.structItem-cell--meta'); if (!cell) return [0, 0];
+    const ns = (clean(cell.textContent).match(/[\d.,]+\s*(?:K|k|M|אלף)?/g) || []).map(num);
+    const t = cell.getAttribute('title') || ''; if (!ns.length && t) return (t.match(/[\d.,]+/g) || []).map(num).concat([0, 0]).slice(0, 2);
+    return [ns[0] || 0, ns[1] || 0];
+  };
+  const skeleton = (el, depth = 0) => depth > 6 ? '' : [...el.children].map(c =>
+    '  '.repeat(depth) + c.tagName.toLowerCase() + (c.className ? '.' + String(c.className).trim().split(/\s+/).join('.') : '')
+    + (c.tagName === 'A' ? ` [href ~ ${(c.getAttribute('href') || '').replace(/[^/]+\.(\d+)/, '…$1').slice(0, 40)}]` : '')
+    + (c.hasAttribute('data-time') ? ' [data-time]' : '') + '\n' + skeleton(c, depth + 1)).join('');
   for (const f of chosen) {
     const d = await page(f.url.replace(/\/?$/, '/') + '?order=post_date&direction=desc');
     const items = d.querySelectorAll('.structItem--thread');
     if (!items.length) console.warn(`No threads found in ${f.name}. Page parts:`,
       parts(d, ['.structItem', '.structItem--thread', '.structItem-title a', 'a[href*="/threads/"]', '.p-title-value']));
+    let n = 0;
     items.forEach(it => {
-      const a = [...it.querySelectorAll('.structItem-title a[href*="/threads/"]')].pop(); if (!a) return;
+      const a = pickTitle(it); if (!a) return;
       const href = a.getAttribute('href').replace(/(unread|latest|post-\d+)\/?$/, '');
-      const dd = [...it.querySelectorAll('.structItem-cell--meta dd')].map(x => x.textContent);
+      const [replies, views] = counters(it);
       const start = it.querySelector('.structItem-startDate time, time[data-time]');
-      const title = clean(a.textContent);
+      const t0 = clean(a.textContent);
+      const title = t0 && !DATE_LIKE.test(t0) ? t0 : slugTitle(href) || t0;
+      n++;
       rows.push({ source: 'prog', forum: f.name, title, url: new URL(href, location.origin).href,
-        date: day(start && start.getAttribute('data-time')), replies: num(dd[0]), views: num(dd[1]),
+        date: day(start && start.getAttribute('data-time')), replies, views,
         sticky: !!it.closest('.structItemContainer-group--sticky'), pain: PAIN.test(title) && !SKIP.test(title), text: '', answers: [] });
     });
+    perForum[f.name] = n;
+    if (!shown && items.length) { shown = true; console.log('Shape of one thread row (tags and classes only, no text):\n' + skeleton(items[items.length - 1])); }
   }
 
   // 3. Read the first page of the most promising threads (1 request each).
@@ -72,6 +99,7 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000 } = {}) => {
 
   // 4. Report and download.
   const withText = rows.filter(r => r.text).length;
+  console.log('threads per forum:', perForum);
   console.log(`requests: ${requests}; threads: ${rows.length}; marked as pain: ${rows.filter(r => r.pain).length}; read with text: ${withText}`);
   console.table(rows.filter(r => r.pain).slice(0, 15).map(r => ({ forum: r.forum, title: r.title, replies: r.replies, views: r.views, text: r.text.slice(0, 60) })));
   const blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n') + '\n'], { type: 'application/jsonl' });
