@@ -582,7 +582,7 @@ a.dist-name:hover { color: var(--accent); text-decoration: underline; }
   .card:hover, .card:focus-within, .related-list a:hover { transform: none; }
 }
 
-/* ------------------------------------------------------------------ real pains (כאבים אמיתיים)
+/* ------------------------------------------------------------------ real pains (רעיונות מהשטח)
    Ideas born from real complaints. Built from the theme's variables, so every mode re-colors them;
    only the dot keeps one warm signal color. */
 :root { --pain-dot: #e0482a; }

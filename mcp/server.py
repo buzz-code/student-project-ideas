@@ -262,7 +262,7 @@ FILTER_PROPS = {
     "tech": {"type": "string", "description": "A technology, e.g. React, SQLite"},
     "min_detail": {"type": "integer", "minimum": 0, "maximum": 100, "description": "How fully the idea is described; 60+ = detailed"},
     "everyday": {"type": "boolean", "description": "Only worlds that serve a private person in daily life"},
-    "only_pain": {"type": "boolean", "description": "Only 'real pains' (כאבים אמיתיים): ideas born from real user complaints, "
+    "only_pain": {"type": "boolean", "description": "Only 'real pains' (רעיונות מהשטח): ideas born from real user complaints, "
                   "with a `pain` record (summary, who, count of complaints, source links)"},
 }
 
@@ -349,7 +349,7 @@ def markdown(cat, idea):
         f"- {cat.by_id[i]['title']} (`{i}`, {cat.world_name.get(cat.by_id[i].get('world'), '')})" for i in ids if i in cat.by_id)
     bullets = lambda xs: "\n".join(f"- {x}" for x in xs) or "-"
     pain = idea.get("pain")
-    pain_md = (f"## הכאב (כאב אמיתי)\n{pain['summary']}\n\nמי: {pain['who']} · עלה ב־{pain['count']} תלונות\n"
+    pain_md = (f"## מה עלה בשטח\n{pain['summary']}\n\nמי: {pain['who']} · עלה ב־{pain['count']} תלונות\n"
                + "".join(f"- [{s['title']}]({s['url']}) ({s['site']})\n" for s in pain["sources"]) + "\n") if pain else ""
     return (f"# {idea['title']}\n`{idea['id']}` · {cat.world_name.get(idea.get('world'), '')} · {idea['domain']}\n\n"
             f"> {idea['tagline']}\n\n"

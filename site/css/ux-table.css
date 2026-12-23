@@ -422,7 +422,7 @@ tr.is-open .tb-chev { transform: rotate(-90deg); color: var(--accent); }
   .tb-table tbody tr[data-id]:focus > td { outline: 2px solid Highlight; }
 }
 
-/* real pains (כאבים אמיתיים): a count with a warning mark, sortable; a line in the details panel */
+/* real pains (רעיונות מהשטח): a count with a warning mark, sortable; a line in the details panel */
 .tb { --tb-pain: #c2410c; --tb-pain-bg: #fff1e8; }
 @media (prefers-color-scheme: dark) { .tb { --tb-pain: #fb923c; --tb-pain-bg: rgb(251 146 60 / .14); } }
 .tb-table .c-pain { inline-size: 1%; white-space: nowrap; text-align: center; }

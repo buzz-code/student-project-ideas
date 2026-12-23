@@ -152,7 +152,7 @@ export function mount(root, core) {
   function painChip() {
     if (!painTotal) return null;
     const b = h('button', { type: 'button', class: 'dk-pain-chip', 'aria-pressed': String(painOnly), title: 'לחלק רק רעיונות שנולדו מתלונות אמיתיות' },
-      icon('pain'), h('span', { text: 'רק כאבים אמיתיים' }), h('b', { text: fmt.format(painTotal) }));
+      icon('pain'), h('span', { text: 'רק רעיונות מהשטח' }), h('b', { text: fmt.format(painTotal) }));
     b.addEventListener('click', () => { painOnly = !painOnly; reorder(); drawTop(); draw('in'); });
     return b;
   }
@@ -188,7 +188,7 @@ export function mount(root, core) {
       h('div', { class: 'dk-kicker' },
         h('span', { class: 'dk-world' }, h('i'), core.worldName[i.w] || ''),
         h('span', { class: 'dk-domain', text: label(DOMAINS, i.domain) }),
-        i.p ? h('span', { class: 'dk-pain', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, icon('pain'), h('span', { text: 'כאב אמיתי' })) : null,
+        i.p ? h('span', { class: 'dk-pain', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, icon('pain'), h('span', { text: 'מהשטח' })) : null,
         h('span', { class: 'dk-num', 'aria-hidden': 'true', text: `№${String(n + 1).padStart(3, '0')}` })),
       h(tag, { tabindex: tag === 'h1' ? '-1' : null, class: 'dk-title', text: i.title }),
       h('p', { class: 'dk-tagline', text: i.tagline }));
@@ -222,7 +222,7 @@ export function mount(root, core) {
     if (!f) return;
     const sec = (title, text, cls = '') => h('section', { class: `dk-sec ${cls}` }, h('h2', { text: title }), h('p', { text }));
     card.querySelector('.dk-main').replaceChildren(
-      f.pain ? h('section', { class: 'dk-sec dk-sec-pain' }, h('h2', { text: 'הכאב' }), h('p', { text: f.pain.summary }),
+      f.pain ? h('section', { class: 'dk-sec dk-sec-pain' }, h('h2', { text: 'מה עלה בשטח' }), h('p', { text: f.pain.summary }),
         h('p', { class: 'dk-pain-meta', text: `${f.pain.who} · עלה ב־${fmt.format(f.pain.count)} ${f.pain.count === 1 ? 'תלונה' : 'תלונות'}` })) : null,
       sec('הבעיה', f.problem, 'dk-sec-problem'),
       sec('הפתרון', f.solution, 'dk-sec-solution'),

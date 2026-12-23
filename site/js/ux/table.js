@@ -40,7 +40,7 @@ export function mount(root, core) {
   const painTotal = core.ideas.reduce((n, i) => n + (i.p ? 1 : 0), 0);
   const COLS = [
     { key: 'title', he: 'רעיון', get: (i) => i.title },
-    painTotal ? { key: 'p', he: 'כאב אמיתי', get: (i) => (i.p ? i.p.c : 0), num: true } : null,
+    painTotal ? { key: 'p', he: 'מהשטח', get: (i) => (i.p ? i.p.c : 0), num: true } : null,
     { key: 'w', he: 'עולם', get: (i) => core.worldName[i.w] || i.w },
     { key: 'domain', he: 'תחום', get: (i) => label(DOMAINS, i.domain) },
     { key: 'size', he: 'משך', get: (i) => label(SIZES, i.size), sort: (i) => RANK[i.size] },
@@ -152,7 +152,7 @@ export function mount(root, core) {
         h('div', { class: 'tb-seg', role: 'group', 'aria-label': 'הורדה' }, h('span', { class: 'tb-seg-k', text: 'הורדה' }), exportBtn('csv'), exportBtn('json')))),
     h('div', { class: 'tb-filters', role: 'group', 'aria-label': 'סינון' },
       icon('filter', 'tb-filters-i'),
-      painTotal ? filter('pain', 'כאב אמיתי', [['yes', `רק כאבים אמיתיים (${fmt.format(painTotal)})`], ['no', 'בלי']]) : null,
+      painTotal ? filter('pain', 'מהשטח', [['yes', `רק רעיונות מהשטח (${fmt.format(painTotal)})`], ['no', 'בלי']]) : null,
       filter('w', 'עולם', core.worlds.map((w) => [w.key, w.he])),
       filter('size', 'משך', ['S', 'M', 'L'].map((v) => [v, label(SIZES, v)])),
       filter('level', 'רמה', ['beginner', 'intermediate', 'advanced'].map((v) => [v, label(LEVELS, v)])),
@@ -236,7 +236,7 @@ export function mount(root, core) {
     const panel = h('div', { class: 'tb-panel' },
       h('div', { class: 'tb-panel-main' },
         i.p ? h('div', { class: 'tb-panel-pain' }, icon('pain'),
-          h('p', {}, h('b', { text: 'הכאב: ' }), i.p.s, h('span', { class: 'tb-panel-pain-m', text: ` · ${i.p.w} · עלה ב־${fmt.format(i.p.c)} תלונות` }))) : null,
+          h('p', {}, h('b', { text: 'מה עלה בשטח: ' }), i.p.s, h('span', { class: 'tb-panel-pain-m', text: ` · ${i.p.w} · עלה ב־${fmt.format(i.p.c)} תלונות` }))) : null,
         h('p', { class: 'tb-panel-lead', text: i.tagline || '' }),
         bridges.length ? h('div', { class: 'tb-panel-sec' },
           h('h3', { text: 'גשרים לעולמות אחרים' }),

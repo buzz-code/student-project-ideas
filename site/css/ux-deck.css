@@ -341,7 +341,7 @@
 [data-ux="deck"] h1:focus, [data-ux="deck"] [tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 [data-ux="deck"] h1[tabindex="-1"]:focus-visible { outline: none; }
 
-/* ------------------------------------------------------------------ real pains (כאבים אמיתיים) */
+/* ------------------------------------------------------------------ real pains (רעיונות מהשטח) */
 [data-ux="deck"] { --dk-pain: #ff6b57; }
 [data-ux="deck"] .dk-pain-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border: 1px dashed rgba(255, 107, 87, .7); border-radius: 999px;
   background: rgba(255, 107, 87, .1); color: #ffd0c8; font-weight: 700; font-size: .9rem; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }

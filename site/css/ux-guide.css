@@ -340,7 +340,7 @@
   [data-ux="guide"] .gd-nav-results .gd-btn-primary { flex: 1 1 100%; order: -1; }
 }
 
-/* ------------------------------------------------------------------ real pains (כאבים אמיתיים) */
+/* ------------------------------------------------------------------ real pains (רעיונות מהשטח) */
 [data-ux="guide"] .gd-pain-toggle { display: inline-flex; align-items: center; gap: 10px; max-inline-size: 100%; min-block-size: 44px; margin-top: 18px; padding: 6px 12px 6px 16px;
   border: 1.5px dashed color-mix(in srgb, #9c3f17 45%, var(--g-peach)); border-radius: 999px; background: var(--g-peach-soft); color: #7a2f10;
   font: 500 .9375rem/1.35 var(--font); text-align: start; cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--g-ease); }

@@ -133,12 +133,12 @@ export function mount(root, core) {
   };
   const answerIcon = (key) => (key === 'world' ? ans.world : key === 'text' ? 'text' : ans[key]);
 
-  // "רק כאבים אמיתיים": a switch that sits above every question and the results.
+  // "רק רעיונות מהשטח": a switch that sits above every question and the results.
   function painToggle() {
     if (!painTotal) return null;
     const b = h('button', { type: 'button', class: 'gd-pain-toggle', 'aria-pressed': String(!!ans.pain) },
       icon('pain', 'gd-ic-sm'),
-      h('span', { class: 'gd-pain-text' }, h('b', { text: 'רק כאבים אמיתיים' }),
+      h('span', { class: 'gd-pain-text' }, h('b', { text: 'רק רעיונות מהשטח' }),
         h('span', { text: ` · ${fmt(painTotal)} רעיונות שנולדו מתלונות של אנשים` })),
       h('span', { class: 'gd-switch', 'aria-hidden': 'true' }, h('i')));
     b.addEventListener('click', () => { ans.pain = !ans.pain; page = 0; dir = 'none'; render(); });
@@ -323,7 +323,7 @@ export function mount(root, core) {
             h('div', { class: 'gd-card-top' },
               h('span', { class: 'gd-card-icon' }, icon(i.w, 'gd-ic')),
               h('p', { class: 'gd-card-meta' }, h('span', { text: core.worldName[i.w] || '' }), h('span', { text: label(DOMAINS, i.domain) })),
-              i.p ? h('span', { class: 'gd-pain-badge', title: `עלה ב־${i.p.c} תלונות` }, icon('pain', 'gd-ic-xs'), h('span', { text: 'כאב אמיתי' })) : null,
+              i.p ? h('span', { class: 'gd-pain-badge', title: `עלה ב־${i.p.c} תלונות` }, icon('pain', 'gd-ic-xs'), h('span', { text: 'מהשטח' })) : null,
               h('span', { class: 'gd-card-num', 'aria-hidden': 'true', text: String(page * 6 + n + 1) })),
             h('h2', { class: 'gd-card-title' }, h('a', { href, text: i.title })),
             i.tagline ? h('p', { class: 'gd-card-tag', text: i.tagline }) : null,

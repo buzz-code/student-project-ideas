@@ -30,7 +30,7 @@ const loose = (v) => String(v).trim().toLowerCase();
 // "Real pains" (ideas born from real user complaints, `p` in index.json) come first of all.
 const PAIN = { yes: 'נולדו מתלונות אמיתיות' };
 const FACETS = [
-  { key: 'pain', title: 'כאבים אמיתיים', get: (i) => (i.p ? ['yes'] : []), labels: PAIN, order: ['yes'], open: true, pain: true },
+  { key: 'pain', title: 'רעיונות מהשטח', get: (i) => (i.p ? ['yes'] : []), labels: PAIN, order: ['yes'], open: true, pain: true },
   { key: 'tag', title: 'תגיות', get: (i) => i.tags || [], cloud: true, limit: 28, open: true },
   { key: 'world', title: 'עולם תוכן', get: (i) => [i.w], labels: WORLDS, limit: 9, open: true },
   { key: 'detail', title: 'רמת הפירוט', get: (i) => [i.d >= RICH ? 'rich' : 'brief'], labels: DETAIL, order: ['rich', 'brief'] },
@@ -528,7 +528,7 @@ function card(i) {
           h('span', { class: 'card-domain', text: label(DOMAINS, i.domain) }),
           h('span', { class: `stamp stamp-${i.size}`, text: label(SIZES, i.size) })),
         i.sem ? h('p', { class: 'card-sem', text: 'קרוב במשמעות' }) : null,
-        i.p ? h('p', { class: 'pain-badge', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'כאב אמיתי' })) : null,
+        i.p ? h('p', { class: 'pain-badge', title: `${i.p.w} · עלה ב־${i.p.c} תלונות` }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'מהשטח' })) : null,
         h('h3', { class: 'card-title', text: i.title }),
         h('p', { class: 'card-tagline', text: i.tagline }),
         h('p', { class: 'card-foot', text: [label(PLATFORMS, i.platform), label(LEVELS, i.level), label(TEAMS, i.team)].join(' · ') }))),
@@ -619,11 +619,11 @@ function icon(name, cls = '') {
   return svg;
 }
 
-/** "הכאב": the real complaints an idea answers, with links to where they were seen. */
+/** "מה עלה בשטח": the real complaints an idea answers, with links to where they were seen. */
 function painSection(pain) {
   return h('section', { class: 'idea-pain', 'aria-labelledby': 'pain-h' },
-    h('p', { class: 'pain-badge' }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'כאב אמיתי' })),
-    h('h2', { id: 'pain-h', text: 'הכאב' }),
+    h('p', { class: 'pain-badge' }, h('span', { class: 'pain-dot', 'aria-hidden': 'true' }), h('span', { text: 'מהשטח' })),
+    h('h2', { id: 'pain-h', text: 'מה עלה בשטח' }),
     h('p', { class: 'pain-summary', text: pain.summary }),
     h('p', { class: 'pain-meta' },
       h('span', { text: `מי: ${pain.who}` }),

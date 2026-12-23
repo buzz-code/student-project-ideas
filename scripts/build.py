@@ -184,7 +184,7 @@ def pain_markdown(pain):
         return ""
     srcs = "\n".join(f"- [{s['title']}]({s['url']}) ({s['site']})" for s in pain["sources"])
     return f"""
-## הכאב (כאב אמיתי)
+## מה עלה בשטח
 {pain['summary']}
 
 מי: {pain['who']} · עלה ב־{pain['count']} תלונות

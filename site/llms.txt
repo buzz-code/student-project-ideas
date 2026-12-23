@@ -19,7 +19,7 @@ All paths are relative to this file.
 `id, title, tagline, problem, solution, domain, se_areas, platform, tech, interests, size (S ≤ 1 week, M ≤ 2 weeks, L ≤ 1 month), level, team (1-4), mvp, wow, value, extensions, integrations, demo`
 plus computed: `tags`, `world` (content world), `depth` (0-100, how fully it is described; 60+ = detailed),
 `near` (closest ideas by meaning), `bridges` (close ideas from other content worlds).
-Optional `pain` ("כאבים אמיתיים", ideas born from real user complaints): `{summary, who, count (complaints seen), sources: [{url, title, site}]}`.
+Optional `pain` ("רעיונות מהשטח", ideas born from real user complaints): `{summary, who, count (complaints seen), sources: [{url, title, site}]}`.
 The site lists these ideas first; in `data/index.json` the compact form is `p: {s: summary, w: who, c: count}`.
 
 ## Content worlds
