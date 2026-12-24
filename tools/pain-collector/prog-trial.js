@@ -42,8 +42,19 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, 
     let home;
     try { home = await page('/forums/'); all = collect(home); } catch (e) { console.warn(e.message); }
     if (!all.length) { const h2 = await page('/'); all = collect(h2); home = home || h2; }
-    if (list) { console.table(all.map((f, i) => ({ n: i + 1, name: f.name, url: f.url })));
-      console.log('Copy this line back:', JSON.stringify(all.map(f => f.name))); return all.length + ' forums listed'; }
+    if (list) {
+      // The index may show only top-level nodes: open up to 8 category/forum pages to find sub-forums.
+      const seen = new Set(all.map(f => f.url));
+      const cats = [...new Set([...(home ? home.querySelectorAll('a[href*="/categories/"]') : [])]
+        .map(a => new URL((a.getAttribute('href') || '').split('?')[0], location.origin).pathname))];
+      for (const u of [...cats, ...all.map(f => f.url)].slice(0, 8)) {
+        await sleep(delayMs);
+        try { collect(await page(u)).forEach(f => { if (!seen.has(f.url)) { seen.add(f.url); all.push(f); } }); }
+        catch (e) { console.warn(e.message); }
+      }
+      console.table(all.map((f, i) => ({ n: i + 1, name: f.name, url: f.url })));
+      return all.map(f => f.name + ' ' + f.url).join('\n');
+    }
     chosen = names
       ? all.filter(f => names.some(n => f.name.includes(n)))
       : all.filter(f => PREFER.test(f.name) && !SKIP.test(f.name)).slice(0, forums);
