@@ -2,11 +2,13 @@
  * Prog trial: a small test of collecting from https://www.prog.co.il/ (about 15 requests).
  * Paste into the console of an open page of the site, then run:   await progTrial()
  * Options: await progTrial({forums: 3, read: 10})
+ * List all forums (1 request):        await progTrial({list: true})
+ * Pick forums by part of their name:  await progTrial({names: ["מחשבים", "עסקים"]})
  * It prints what it found and downloads pains-prog-trial-<date>.jsonl.
  * If something is not found, it prints counts of page parts, to help fix the script.
  * No user names are stored. Phone numbers and e-mail addresses are removed from the text.
  */
-window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null } = {}) => {
+window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, names = null, list = false } = {}) => {
   const PREFER = /מחשב|טכנולוג|תוכנ|אפליקצ|עסק|פרנס|עבוד|משרד|צרכנ|כלכל|ניהול|בית|לימוד|סמינר/;
   const SKIP = /הריון|היריון|לידה|פוריות|זוגיות|שידוכ|רפוא|בריאות|סרט|שיר|מוזיק|ספורט|נשים|גוף|אופנה/;
   const PAIN = /יש (?:איזה |איזו )?(?:תוכנה|אפליקציה|אתר|כלי|מערכת|דרך|פתרון)|מחפש|למה אין|אין (?:תוכנה|אפליקציה|אתר|כלי)|בקשה|רעיון|הלוואי|איך (?:אפשר|ניתן|עושים|מסדרים|מנהלים)|האם (?:יש|אפשר|קיים)|המלצ|עזרה|אקסל|טופס|רשימ|מעקב|ניהול|סידור|תורים|חשבוני|תקציב|לקוחות|עסק|משרד/;
@@ -34,12 +36,17 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null }
       seen.add(href); out.push({ name, url: new URL(href, location.origin).pathname });
     }); return out; };
   let chosen, all = [];
+  if (urls && urls.some(u => /[<>]|%3C/i.test(u))) throw new Error('Replace the <...> placeholders with real forum addresses, or use progTrial({list:true}) / progTrial({names:[...]})');
   if (urls) chosen = urls.map(u => ({ name: u, url: new URL(u, location.origin).pathname }));
   else {
     let home;
     try { home = await page('/forums/'); all = collect(home); } catch (e) { console.warn(e.message); }
     if (!all.length) { const h2 = await page('/'); all = collect(h2); home = home || h2; }
-    chosen = all.filter(f => PREFER.test(f.name) && !SKIP.test(f.name)).slice(0, forums);
+    if (list) { console.table(all.map((f, i) => ({ n: i + 1, name: f.name, url: f.url })));
+      console.log('Copy this line back:', JSON.stringify(all.map(f => f.name))); return all.length + ' forums listed'; }
+    chosen = names
+      ? all.filter(f => names.some(n => f.name.includes(n)))
+      : all.filter(f => PREFER.test(f.name) && !SKIP.test(f.name)).slice(0, forums);
     console.log(`forums on the site: ${all.length}; chosen:`, chosen.map(f => f.name));
     if (!chosen.length) {
       const info = { error: 'no forum chosen', forumsFound: all.length, names: all.slice(0, 40).map(f => f.name),
