@@ -8,10 +8,10 @@
  * If something is not found, it prints counts of page parts, to help fix the script.
  * No user names are stored. Phone numbers and e-mail addresses are removed from the text.
  */
-window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, names = null, list = false } = {}) => {
+window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, names = null, list = false, sort = 'replies' } = {}) => {
   const PREFER = /מחשב|טכנולוג|תוכנ|אפליקצ|עסק|פרנס|עבוד|משרד|צרכנ|כלכל|ניהול|בית|לימוד|סמינר/;
   const SKIP = /הריון|היריון|לידה|פוריות|זוגיות|שידוכ|רפוא|בריאות|סרט|שיר|מוזיק|ספורט|נשים|גוף|אופנה/;
-  const PAIN = /יש (?:איזה |איזו )?(?:תוכנה|אפליקציה|אתר|כלי|מערכת|דרך|פתרון)|מחפש|למה אין|אין (?:תוכנה|אפליקציה|אתר|כלי)|בקשה|רעיון|הלוואי|איך (?:אפשר|ניתן|עושים|מסדרים|מנהלים)|האם (?:יש|אפשר|קיים)|המלצ|עזרה|אקסל|טופס|רשימ|מעקב|ניהול|סידור|תורים|חשבוני|תקציב|לקוחות|עסק|משרד/;
+  const PAIN = /יש (?:איזה |איזו )?(?:תוכנה|אפליקציה|אתר|כלי|מערכת|דרך|פתרון)|למה אין|אין (?:תוכנה|אפליקציה|אתר|כלי)|רעיון|הלוואי|איך (?:אפשר|ניתן|עושים|מסדרים|מנהלים)|האם (?:יש|אפשר|קיים)|אקסל|טופס|רשימ|מעקב|ניהול|סידור|תורים|חשבוני|תקציב|לקוחות|עסק|משרד/;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   const num = s => { s = clean(s).replace(/,/g, ''); const m = s.match(/([\d.]+)\s*(K|k|M|אלף)?/); if (!m) return 0;
@@ -24,7 +24,7 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, 
   const text = (node, n) => { if (!node) return ''; const d = node.cloneNode(true);
     d.querySelectorAll('blockquote, .bbCodeBlock--quote, .bbCodeBlock-expandLink, .username, script, style, img, noscript').forEach(x => x.remove());
     const t = clean(clean(d.textContent).replace(/לחצ?י? להרחבה\.*/g, ' ').replace(/@\S+/g, ' ')
-      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[mail]').replace(/(?:\+?972|0)[-\s]?\d(?:[-\s]?\d){7,8}/g, '[phone]'));
+      .replace(/[\w.+-]+[@%][\w-]+\.[\w.]+/g, '[mail]').replace(/\d{7,}/g, '[num]').replace(/(?:\+?972|0)[-\s]?\d(?:[-\s]?\d){7,8}/g, '[phone]'));
     return t.length > n ? t.slice(0, n) + '…' : t; };
   const parts = (d, sels) => Object.fromEntries(sels.map(s => [s, d.querySelectorAll(s).length]));
 
@@ -42,7 +42,7 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, 
     let home;
     try { home = await page('/forums/'); all = collect(home); } catch (e) { console.warn(e.message); }
     if (!all.length) { const h2 = await page('/'); all = collect(h2); home = home || h2; }
-    if (list) {
+    const crawl = async () => {
       // The index may show only top-level nodes: open up to 8 category/forum pages to find sub-forums.
       const seen = new Set(all.map(f => f.url));
       const cats = [...new Set([...(home ? home.querySelectorAll('a[href*="/categories/"]') : [])]
@@ -52,6 +52,9 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, 
         try { collect(await page(u)).forEach(f => { if (!seen.has(f.url)) { seen.add(f.url); all.push(f); } }); }
         catch (e) { console.warn(e.message); }
       }
+    };
+    if (list || (names && !names.every(n => all.some(f => f.name.includes(n))))) await crawl();
+    if (list) {
       console.table(all.map((f, i) => ({ n: i + 1, name: f.name, url: f.url })));
       return all.map(f => f.name + ' ' + f.url).join('\n');
     }
@@ -92,7 +95,10 @@ window.progTrial = async ({ forums = 3, read = 10, delayMs = 2000, urls = null, 
     + (c.tagName === 'A' ? ` [href ~ ${(c.getAttribute('href') || '').replace(/[^/]+\.(\d+)/, '…$1').slice(0, 40)}]` : '')
     + (c.hasAttribute('data-time') ? ' [data-time]' : '') + '\n' + skeleton(c, depth + 1)).join('');
   for (const f of chosen) {
-    const d = await page(f.url.replace(/\/?$/, '/') + '?order=post_date&direction=desc');
+    // Default: the most discussed threads of the last year (not just today's newest).
+    const q = sort === 'replies' ? '?order=reply_count&direction=desc&last_days=365' : '?order=post_date&direction=desc';
+    let d; try { d = await page(f.url.replace(/\/?$/, '/') + q); await sleep(delayMs); }
+    catch (e) { console.warn(`Skipped ${f.name}: ${e.message}`); continue; }
     const items = d.querySelectorAll('.structItem--thread');
     if (!items.length) console.warn(`No threads found in ${f.name}. Page parts:`,
       parts(d, ['.structItem', '.structItem--thread', '.structItem-title a', 'a[href*="/threads/"]', '.p-title-value']));
