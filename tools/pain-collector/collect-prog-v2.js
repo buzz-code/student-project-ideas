@@ -7,6 +7,8 @@
  *   await pc2.read({limit: 100})    reads the best-ranked threads: first post and first-page replies
  *   await pc2.download()            downloads pains-prog-<date>.jsonl
  *   pc2.status                      progress
+ * Most discussed threads of the last year, 20 pages per forum:
+ *   await pc2.list({forums: [...], sort: 'replies', maxPages: 20})
  * Options of list(): {forums: ['/forums/name.123/', ...]} to read exactly these forums,
  *   since: 'YYYY-MM-DD' (default 2022-01-01).
  * Progress is in IndexedDB, so a stopped run continues from the same place.
@@ -115,16 +117,18 @@
     return ns.length ? Math.max(...ns) : 1;
   }
 
-  async function list({ forums: chosen = null, maxPages = 1000, since = '2022-01-01' } = {}) {
+  async function list({ forums: chosen = null, maxPages = 1000, since = '2022-01-01', sort = 'date', lastDays = 365 } = {}) {
+    // sort: 'date' walks every page back to `since`; 'replies' takes the most discussed threads of the last `lastDays` days.
+    const q = sort === 'replies' ? `?order=reply_count&direction=desc&last_days=${lastDays}` : '?order=post_date&direction=desc';
     status.phase = 'list';
     const fs = chosen ? chosen.map(u => ({ name: u, url: u })) : await forums();
     status.forums = fs.length;
     for (const f of fs) {
-      const key = 'forum' + f.url;
+      const key = 'forum' + f.url + (sort === 'replies' ? '#replies' : '');
       const st = (await kvGet(key)) || { next: 1, end: false };
       while (!st.end && st.next <= maxPages) {
         let d;
-        const path = f.url.replace(/\/?$/, '/') + (st.next > 1 ? 'page-' + st.next : '') + '?order=post_date&direction=desc';
+        const path = f.url.replace(/\/?$/, '/') + (st.next > 1 ? 'page-' + st.next : '') + q;
         try { d = await get(path); }
         catch (e) { status.warnings.push(e.message); status.skippedForums.push(f.url + ' p' + st.next); break; }
         const forumName = clean((d.querySelector('h1.p-title-value') || {}).textContent) || f.name;
@@ -148,7 +152,7 @@
         await tx('topics', 'readwrite', s => { rows.forEach(r => s.put(r)); });
         const plain = parsed.filter(p => !p.sticky).map(p => p.row);
         const pages = pageCount(d);
-        st.end = st.next >= pages || !items.length || (plain.length > 0 && plain.every(r => r.date && r.date < since));
+        st.end = st.next >= pages || !items.length || (sort !== 'replies' && plain.length > 0 && plain.every(r => r.date && r.date < since));
         st.next++; st.pages = pages; st.name = forumName; await kvSet(key, st);
         status.at = `${forumName} ${st.next - 1}/${pages}`;
       }
